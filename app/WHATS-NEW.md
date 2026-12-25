@@ -1,1 +1,1 @@
-A folder where files were saved just once no longer shows up as "Files changing". It shows when files keep changing, and goes away after 10 quiet minutes.
+A job no longer shows "No update" and "Unknown" too early. Any fresh save on your PC now counts as an update, even if the chat wrote an old time inside the file.

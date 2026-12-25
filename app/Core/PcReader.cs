@@ -85,13 +85,13 @@ public static partial class WorkReader
     }
 
     /// <summary>Job files kept on this PC: everything in the jobs folder, and any project's own status.json.</summary>
-    public static IReadOnlyList<(string Name, string Text)> JobFiles(string folder)
+    public static IReadOnlyList<(string Name, string Text, DateTimeOffset? Saved)> JobFiles(string folder)
     {
-        var list = new List<(string, string)>();
+        var list = new List<(string, string, DateTimeOffset?)>();
         void Take(string name, FileInfo f)
         {
             if (f.Length is 0 or > JobParser.MaxBytes || list.Count >= 500) return;
-            try { using var s = new FileStream(f.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete); using var r = new StreamReader(s); list.Add((name, r.ReadToEnd())); }
+            try { using var s = new FileStream(f.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete); using var r = new StreamReader(s); list.Add((name, r.ReadToEnd(), new DateTimeOffset(f.LastWriteTimeUtc))); }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         }
         try

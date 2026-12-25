@@ -61,7 +61,7 @@ public sealed class Engine
     readonly Store? store;
     readonly object gate = new();
     readonly Dictionary<string, FrameScan> scans = [];
-    IReadOnlyList<Job> pcJobs = []; IReadOnlyList<AutoRender> pcRenders = []; Dictionary<string, (string Text, Job? Job, string Error)> pcFiles = [];
+    IReadOnlyList<Job> pcJobs = []; IReadOnlyList<AutoRender> pcRenders = []; Dictionary<string, (string Text, Job? Job, string Error, DateTimeOffset? Saved)> pcFiles = [];
     readonly Dictionary<string, (string Sha, Job? Job, string Error)> parsed = [];
 
     public Settings Settings { get; }
@@ -135,16 +135,16 @@ public sealed class Engine
     }
 
     /// <summary>Takes in what this PC is doing by itself. Nothing here needs GitHub.</summary>
-    public void SetPc(IReadOnlyList<Job> jobs, IReadOnlyList<AutoRender> renders, IReadOnlyList<EndedWork> ended, IReadOnlyList<(string Name, string Text)> files)
+    public void SetPc(IReadOnlyList<Job> jobs, IReadOnlyList<AutoRender> renders, IReadOnlyList<EndedWork> ended, IReadOnlyList<(string Name, string Text, DateTimeOffset? Saved)> files)
     {
         var changed = false;
         lock (gate)
         {
-            pcJobs = jobs; pcRenders = renders; var next = new Dictionary<string, (string, Job?, string)>();
-            foreach (var (name, text) in files)
+            pcJobs = jobs; pcRenders = renders; var next = new Dictionary<string, (string, Job?, string, DateTimeOffset?)>(); var soon = DateTimeOffset.UtcNow.AddMinutes(2);
+            foreach (var (name, text, at) in files)
             {
-                pcFiles.TryGetValue(name, out var had); if (had.Text == text) { next[name] = had; continue; }
-                var job = JobParser.Parse(name, text, out var error, JobSource.Pc); next[name] = (text, job ?? had.Job, error);
+                pcFiles.TryGetValue(name, out var had); var saved = at > soon ? null : at; if (had.Text == text && had.Saved == saved) { next[name] = had; continue; }
+                var job = JobParser.Parse(name, text, out var error, JobSource.Pc); next[name] = (text, job?.SavedAt(saved) ?? had.Job, error, saved);
             }
             pcFiles = next;
             foreach (var e in ended) if (Local.Ended.All(x => x.Key != e.Key)) { Local.Ended.Add(e); changed = true; }

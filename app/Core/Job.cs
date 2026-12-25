@@ -55,9 +55,14 @@ public sealed class Job
     }
 
     /// <summary>The same job counted from a later start, for work picked up again after it was finished.</summary>
-    public Job From(DateTimeOffset start) => new()
+    public Job From(DateTimeOffset start) => Copy(start, Updated);
+
+    /// <summary>A chat sometimes writes an old time in the file it is saving. The save itself shows it is still there.</summary>
+    public Job SavedAt(DateTimeOffset? saved) => saved is { } s && !Ended && s > Updated ? Copy(Started, s) : this;
+
+    Job Copy(DateTimeOffset start, DateTimeOffset updated) => new()
     {
-        Key = Key, Source = Source, Project = Project, Name = Name, Chat = Chat, Kind = Kind, State = State, Steps = Steps, CurrentStep = CurrentStep, Note = Note, Started = start, Updated = Updated < start ? start : Updated,
+        Key = Key, Source = Source, Project = Project, Name = Name, Chat = Chat, Kind = Kind, State = State, Steps = Steps, CurrentStep = CurrentStep, Note = Note, Started = start, Updated = updated < start ? start : updated,
         Finished = Finished, Waits = Waits.Where(w => (w.To ?? DateTimeOffset.MaxValue) > start).ToList(), Repo = Repo, Branch = Branch, LeftLow = LeftLow, LeftHigh = LeftHigh, Folder = Folder, Doing = Doing,
     };
 

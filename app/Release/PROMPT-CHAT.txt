@@ -59,7 +59,7 @@ GitHub, optional
 
 When
 - When the job starts.
-- After every 3 finished steps, or when 20 minutes have passed since the last save.
+- After every 3 finished steps, and also whenever 20 minutes have passed since the last save, even in the middle of a step.
 - Right away when you need me, when you get stuck, and when you carry on after either.
 - Right away when the job ends. This last save is the finished version, and it stays there.
 - Not more often than that. Save in the same command as other work where you can, to use less of my limit.
@@ -88,7 +88,7 @@ What goes in the file
 - current_step: the number of the step you are on, counting from 1. When done, the number of the last step.
 - note: one plain line, under 120 characters. For needs_me, write your question. For stuck, write what is blocking you.
 - started: when the job started
-- updated: when you saved this
+- updated: the time right now, as you save this. Not when the last step finished
 - finished: when the job ended, for done or stopped. Otherwise null.
 - waits: time spent in needs_me or stuck, as pairs of from and to. Start with []. Add a pair with "to": null when a wait begins, and fill in "to" when it ends. The app leaves this time out of its estimates.
 - repo and branch: where the work is on GitHub, such as my-name/garden-app and login-page. Otherwise null.
