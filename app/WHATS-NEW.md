@@ -1,1 +1,1 @@
-The CPU temperature can be read without other software. It's off until you turn it on in Settings, and it isn't meant for PCs used for online games with anti-cheat.
+The CPU temperature can now be read without other software. It's off until you turn it on in Settings. It's new, so compare it with another temperature app the first time, and leave it off on PCs used for online games with anti-cheat. Job names are also easier to read.
