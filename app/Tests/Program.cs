@@ -151,7 +151,7 @@ var src = Path.Combine(AppContext.BaseDirectory, "../../../../"); var writers = 
 var found = new[] { "Core", "App" }.Select(d => Path.Combine(src, d)).Where(Directory.Exists).SelectMany(d => Directory.EnumerateFiles(d, "*.cs", SearchOption.AllDirectories)).Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"))
     .Where(f => Path.GetFileName(f) is not ("Store.cs" or "CpuReader.cs") && writers.IsMatch(System.IO.File.ReadAllText(f))).Select(Path.GetFileName).ToList();
 Check("only Store.cs and the CPU reader contain code that writes files", found.Count == 0, string.Join(", ", found));
-var reader = System.IO.File.ReadAllText(Path.Combine(src, "App", "CpuReader.cs")); var places = new System.Text.RegularExpressions.Regex(@"(?:File\.(?:Write\w+|Copy)|Directory\.(?:Create\w*|Delete))\((?:Environment\.ProcessPath!, )?(\w+)").Matches(reader).Select(m => m.Groups[1].Value).Distinct().ToList();
+var heatCode = System.IO.File.ReadAllText(Path.Combine(src, "App", "CpuReader.cs")); var places = new System.Text.RegularExpressions.Regex(@"(?:File\.(?:Write\w+|Copy)|Directory\.(?:Create\w*|Delete))\((?:Environment\.ProcessPath!, )?(\w+)").Matches(heatCode).Select(m => m.Groups[1].Value).Distinct().ToList();
 Check("the CPU reader only writes in its own folder", places.Count > 0 && places.All(p => p is "Folder" or "Ours" or "Exe" or "DriverSetup"), string.Join(", ", places));
 
 Part("C:\\ProjectTracker, using a made-up folder");
