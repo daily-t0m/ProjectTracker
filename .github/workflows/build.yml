@@ -66,7 +66,6 @@ jobs:
 
   # Posts a version once, when the number in app/Directory.Build.props is new and every check passed.
   release:
-    if: false # held until the checks are reviewed
     needs: build
     runs-on: windows-latest
     timeout-minutes: 15
