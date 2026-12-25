@@ -18,6 +18,8 @@ public sealed class Job
     public string Project { get; init; } = "";
     public string Name { get; init; } = "";
     public string Chat { get; init; } = "";
+    /// <summary>Work in a folder that has no repo of its own, such as tools or test output for some other job.</summary>
+    public bool Helper { get; init; }
     public string Kind { get; init; } = "";
     public string State { get; init; } = "working";
     public IReadOnlyList<JobStep> Steps { get; init; } = [];
@@ -63,7 +65,7 @@ public sealed class Job
     Job Copy(DateTimeOffset start, DateTimeOffset updated) => new()
     {
         Key = Key, Source = Source, Project = Project, Name = Name, Chat = Chat, Kind = Kind, State = State, Steps = Steps, CurrentStep = CurrentStep, Note = Note, Started = start, Updated = updated < start ? start : updated,
-        Finished = Finished, Waits = Waits.Where(w => (w.To ?? DateTimeOffset.MaxValue) > start).ToList(), Repo = Repo, Branch = Branch, LeftLow = LeftLow, LeftHigh = LeftHigh, Folder = Folder, Doing = Doing,
+        Finished = Finished, Waits = Waits.Where(w => (w.To ?? DateTimeOffset.MaxValue) > start).ToList(), Repo = Repo, Branch = Branch, LeftLow = LeftLow, LeftHigh = LeftHigh, Folder = Folder, Doing = Doing, Helper = Helper,
     };
 
     public double ActiveTotal(DateTimeOffset now) => ActiveMinutes(Started, Finished ?? now);

@@ -6,7 +6,7 @@ A small Windows app that shows your running work: how far along it is, what it n
 |---|---|
 | Claude Code on this PC | By itself, with its to-do list as steps |
 | Blender renders and scripts, and ffmpeg, run in the background | By themselves. Renders with a frame range show frames and a finish time |
-| A folder in your project folder that keeps changing | By itself, as "Files changing", once files change a second time. It goes away after 10 quiet minutes |
+| A folder in your project folder that keeps changing | By itself, as "Files changing", once files change a second time. It goes away after 10 quiet minutes. A folder with no repo of its own is left out while a job is reporting, and stays on the PC jobs page |
 | A job file in `C:\ProjectTracker\jobs`, or a project's own `status.json` | Within about a second, if it uses the format in [PROMPT-CHAT.txt](Release/PROMPT-CHAT.txt). This is the standard place |
 | Chats in the Claude app or on claude.ai | They save to `C:\ProjectTracker\jobs` when they can reach this PC. Otherwise they can report to `jobs/` in a GitHub repo of yours, which the app reads every 2 minutes |
 

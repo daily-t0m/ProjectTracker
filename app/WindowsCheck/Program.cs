@@ -105,7 +105,7 @@ static class Program
         set.Movement = false; w.ApplySettings();
 
         Console.WriteLine("\nWork on this PC, with no GitHub key"); w.Hide(); var pc = Path.Combine(temp, "pc"); var records = Path.Combine(temp, "claude", "projects", "C--ProjectTracker-Racing Game"); Directory.CreateDirectory(records); Directory.CreateDirectory(pc);
-        foreach (var d in new[] { "Racing Game", "MiniGolf", "sim\\out", "jobs" }) Directory.CreateDirectory(Path.Combine(@"C:\ProjectTracker", d)); File.WriteAllText(@"C:\ProjectTracker\MiniGolf\course.js", "x"); var t0 = DateTimeOffset.UtcNow;
+        foreach (var d in new[] { "Racing Game", "MiniGolf", "MiniGolf\\.git", "sim\\out", "jobs" }) Directory.CreateDirectory(Path.Combine(@"C:\ProjectTracker", d)); File.WriteAllText(@"C:\ProjectTracker\MiniGolf\course.js", "x"); var t0 = DateTimeOffset.UtcNow;
         string At(double m) => t0.AddMinutes(m).UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ss.fffZ");
         File.WriteAllText(Path.Combine(records, "one.jsonl"), string.Join("\n",
             $$"""{"type":"ai-title","aiTitle":"Dam break flood"}""", $$"""{"type":"user","timestamp":"{{At(-34)}}","cwd":"C:\\ProjectTracker\\Racing Game","message":{"role":"user","content":"Add the flood"} }""",

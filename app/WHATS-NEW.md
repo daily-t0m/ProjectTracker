@@ -1,1 +1,1 @@
-Scripts and changing folders now say Running or Active and how long they've been going, instead of "No estimate". Real jobs still show their time left.
+Tool and test folders no longer show up as separate jobs while a real job is reporting. The PC jobs page still lists them.

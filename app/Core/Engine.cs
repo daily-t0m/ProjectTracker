@@ -157,10 +157,12 @@ public sealed class Engine
     { Key = e.Key, Source = JobSource.Pc, Project = e.Project, Name = e.Name, Kind = e.Kind, Chat = "On this PC", State = e.Stopped ? "stopped" : "done", Note = e.Note, Started = e.Earlier ? e.Finished.AddMinutes(-e.Minutes) : e.Started, Updated = e.Finished, Finished = e.Finished, Folder = e.Folder, Doing = "Finished" };
 
     /// <summary>Leaves out work that another job already shows.</summary>
-    List<Job> FromPc(List<Job> others)
+    List<Job> FromPc(List<Job> others, DateTimeOffset now)
     {
+        // While a job is reporting, its tool and test folders aren't jobs of their own. The PC jobs page still lists them.
+        var reporting = others.Any(o => o.Source != JobSource.ByHand && !o.Ended && (o.State != "working" || (now - o.Updated).TotalMinutes < Settings.QuietMinutes));
         var busy = others.Concat(pcJobs.Where(j => !j.Key.StartsWith("cw:"))).Where(j => !j.Ended).Select(j => j.Project).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        return pcJobs.Where(j => j.Key.StartsWith("cw:") ? !busy.Contains(j.Project)
+        return pcJobs.Where(j => !(reporting && j.Helper)).Where(j => j.Key.StartsWith("cw:") ? !busy.Contains(j.Project)
             : !j.Key.StartsWith("cc:") || !others.Any(o => o.Key.StartsWith("file:") && !o.Ended && o.Updated >= j.Started && o.Project.Equals(j.Project, StringComparison.OrdinalIgnoreCase))).ToList();
     }
 
@@ -188,7 +190,7 @@ public sealed class Engine
                 // The same job reported in both places shows once, with the newest news.
                 var twin = jobs.FindIndex(j => j.Key == "gh:" + f.Job.Key["file:".Length..]); if (twin < 0) jobs.Add(f.Job); else if (f.Job.Updated >= jobs[twin].Updated) jobs[twin] = f.Job;
             }
-            jobs.AddRange(FromPc(jobs)); jobs.AddRange(Local.Ended.Select(FromEnded));
+            jobs.AddRange(FromPc(jobs, now)); jobs.AddRange(Local.Ended.Select(FromEnded));
             var renders = pcRenders.Where(a => Local.Frames.All(f => f.Finished != null || !string.Equals(f.Folder, a.Watch.Folder, StringComparison.OrdinalIgnoreCase))).ToList();
             foreach (var old in Records.Jobs.Keys.Where(k => k[..Math.Min(3, k.Length)] is "cc:" or "pc:" or "cw:").Except(jobs.Select(j => j.Key).Concat(renders.Select(a => a.Watch.Id))).ToList()) Records.Jobs.Remove(old);
 

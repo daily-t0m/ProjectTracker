@@ -59,7 +59,7 @@ public static partial class FrameReader
     }
 }
 
-public sealed record WorkProject(string Name, string NewestFile, DateTimeOffset? Changed, string? StatusFile, string? StatusText);
+public sealed record WorkProject(string Name, string NewestFile, DateTimeOffset? Changed, string? StatusFile, string? StatusText, bool Repo = false);
 public sealed record WorkScan(IReadOnlyList<WorkProject> Projects, string? Problem);
 
 /// <summary>Looks through C:\ProjectTracker. Opens status files for reading only and changes nothing.</summary>
@@ -131,7 +131,7 @@ public static partial class WorkReader
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         }
         return new(top.Name, newest == null ? "" : Path.GetRelativePath(top.FullName, newest.FullName),
-            newest == null ? null : new DateTimeOffset(newest.LastWriteTimeUtc), status == null ? null : Path.GetRelativePath(top.FullName, status.FullName), status == null ? null : First(status));
+            newest == null ? null : new DateTimeOffset(newest.LastWriteTimeUtc), status == null ? null : Path.GetRelativePath(top.FullName, status.FullName), status == null ? null : First(status), Directory.Exists(Path.Combine(top.FullName, ".git")) || System.IO.File.Exists(Path.Combine(top.FullName, ".git")));
     }
 
     static string? First(FileInfo f)

@@ -241,7 +241,7 @@ public sealed class LocalWatcher(string workFolder)
                 var scan = FrameReader.Scan(job.OutputFolder, now, p.Started); frames[key] = scan;
                 renders.Add(new(new() { Id = key, Name = project, Folder = job.OutputFolder, Total = b - a + 1, Added = p.Started, FirstFrame = p.Started }, scan, job.Title)); continue;
             }
-            jobs.Add(new() { Key = key, Source = JobSource.Pc, Project = project, Name = job.Title, Kind = p.Name, Chat = (p.Name == "blender" ? "Blender" : "ffmpeg") + " on this PC", Doing = p.Name == "blender" ? "Running in Blender" : "Running in ffmpeg", Started = p.Started, Updated = now, Folder = job.OutputFolder });
+            jobs.Add(new() { Key = key, Source = JobSource.Pc, Project = project, Name = job.Title, Kind = p.Name, Helper = work.Projects.Any(w => !w.Repo && w.Name.Equals(project, StringComparison.OrdinalIgnoreCase)), Chat = (p.Name == "blender" ? "Blender" : "ffmpeg") + " on this PC", Doing = p.Name == "blender" ? "Running in Blender" : "Running in ffmpeg", Started = p.Started, Updated = now, Folder = job.OutputFolder });
         }
         foreach (var (key, p) in programs.Where(x => !here.Contains(x.Key)).ToList())
         {
@@ -256,7 +256,7 @@ public sealed class LocalWatcher(string workFolder)
         {
             if (w.Changed is not { } changed || (now - changed).TotalMinutes > FolderQuiet || changed > now.AddMinutes(5)) { busy.Remove(w.Name); continue; }
             if (!busy.TryGetValue(w.Name, out var seen)) seen = (changed < now ? changed : now, false); if ((changed - seen.First).TotalSeconds >= 30) seen.Again = true; busy[w.Name] = seen; if (!seen.Again || explained.Contains(w.Name)) continue; var since = seen.First;
-            jobs.Add(new() { Key = "cw:" + w.Name, Source = JobSource.Pc, Project = w.Name, Name = "Files changing", Kind = "folder", Chat = $"{workFolder}\\{w.Name}", Doing = "Last change " + Say.Ago(changed, now), Note = string.IsNullOrEmpty(w.StatusText) ? w.NewestFile : w.StatusText, Started = since, Updated = now, Folder = $"{workFolder}\\{w.Name}" });
+            jobs.Add(new() { Key = "cw:" + w.Name, Source = JobSource.Pc, Project = w.Name, Name = "Files changing", Kind = "folder", Helper = !w.Repo, Chat = $"{workFolder}\\{w.Name}", Doing = "Last change " + Say.Ago(changed, now), Note = string.IsNullOrEmpty(w.StatusText) ? w.NewestFile : w.StatusText, Started = since, Updated = now, Folder = $"{workFolder}\\{w.Name}" });
         }
         Jobs = jobs; Renders = renders; return ended;
     }
