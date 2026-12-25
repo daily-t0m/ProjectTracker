@@ -170,7 +170,7 @@ public sealed class SetupPage : Page
 
 public sealed class SettingsPage : Page
 {
-    readonly PasswordBox key = new() { Width = 420, HorizontalAlignment = HorizontalAlignment.Left }; readonly TextBlock state = Words("", 15), wrong = Words("", 14, Theme.Stuck), quiet = Words("", 15), update = Words("", 15); readonly Button updateNow, remove, hidden, examples; readonly Button save;
+    readonly PasswordBox key = new() { Width = 420, HorizontalAlignment = HorizontalAlignment.Left }; readonly TextBlock state = Words("", 15), wrong = Words("", 14, Theme.Stuck), quiet = Words("", 15), update = Words("", 15), heat = Words("", 15); readonly Button updateNow, remove, heatOn, heatOff, hidden, examples; readonly Button save;
     public const string KeyPage = "https://github.com/settings/personal-access-tokens/new"; readonly WhereBox where;
     Settings S => Tracker.Real.Settings;
     public SettingsPage(MainWindow w, Tracker t) : base(w, t, "Settings")
@@ -188,6 +188,10 @@ public sealed class SettingsPage : Page
         Add(Tick("Movement", "Also stops when Windows animation effects are off.", S.Movement, v => { S.Movement = v; w.ApplySettings(); }), 0, 12);
         Head("This PC");
         Add(Tick("Show work on this PC by itself", "Claude Code sessions, background renders, and project folders that keep changing. Reads only, and needs no GitHub.", S.WatchPc, v => { S.WatchPc = v; w.ApplySettings(); }), 0, 12);
+        Head("CPU temperature"); Add(heat, 0, 8);
+        Add(Words("Turning it on adds a small background reader and the PawnIO driver, which comes from its maker. Windows asks for administrator approval once. Turning it off removes both.", 13.5, Theme.Muted), 0, 6);
+        Add(Words("Leave it off if you play online games. Some anti-cheat blocks this driver: FACEIT won't start while it's installed. Others could treat it the same way.", 13.5, Theme.Need), 0, 10);
+        heatOn = Press("Turn on", () => Heat(CpuReader.Install)); heatOff = Press("Turn off and remove", () => Heat(CpuReader.Remove)); Add(Side(heatOn, heatOff));
         Head("Telling you");
         Add(Tick("Windows notifications", "When a job finishes, needs you, gets stuck or goes quiet. Once each.", S.Notifications, v => { S.Notifications = v; w.ApplySettings(); }), 0, 12);
         Add(Tick("Sound", "One soft tone when a job needs you, another when one finishes.", S.Sound, v => { S.Sound = v; w.ApplySettings(); if (v) Tones.Play(Tones.NeedsYou()); }), 0, 14);
@@ -195,6 +199,11 @@ public sealed class SettingsPage : Page
         Head("Updates"); Add(update, 0, 10); updateNow = Press("Update now", w.UpdateNow, true); Add(Side(Press("Check for updates", () => _ = Tracker.CheckUpdate()), updateNow));
         Add(Tick("Check once a day", "Nothing installs until you click Update now.", S.CheckUpdates, v => { S.CheckUpdates = v; w.ApplySettings(); }), 0, 12);
         Head("Jobs"); hidden = Press("", () => { Tracker.Engine.ShowHidden(); Tracker.Look(); }); examples = Press("", () => { Tracker.ShowExamples(!Tracker.Examples); Win.ClosePage(); }); Add(Side(hidden, examples)); Refresh();
+    }
+    string? heatNews; bool heatBusy;
+    async void Heat(string what)
+    {
+        heatBusy = true; heatNews = null; Refresh(); heatNews = await CpuReader.Ask(what); heatBusy = false; Refresh();
     }
     void Quiet(int by) { S.QuietMinutes = Math.Clamp(S.QuietMinutes + by, 15, 720); Tracker.Real.SaveSettings(); Tracker.Look(); }
     public override void Refresh()
@@ -206,6 +215,8 @@ public sealed class SettingsPage : Page
             Core.Link.Ok => ($"Connected to {where}." + (l.KeyEnds is { } e ? $" The key works until {Say.Local(e):MMMM d, yyyy}." : ""), Theme.Done),
             Core.Link.NoJobs => ($"Your key works, but {l.Message}.", Theme.Need), Core.Link.WrongKey or Core.Link.NoAccess => (l.Message + ".", Theme.Stuck), _ => (l.Message + ". Your key is still saved.", Theme.Muted),
         };
+        var on = CpuReader.Installed; heatOn.Visibility = on || heatBusy ? Visibility.Collapsed : Visibility.Visible; heatOff.Visibility = on && !heatBusy ? Visibility.Visible : Visibility.Collapsed;
+        heat.Text = heatBusy ? "Working. Windows may ask for approval." : heatNews ?? (!on ? "Off." : CpuShare.Read() is not { } now ? "On, waiting for the first reading." : double.IsNaN(now) ? "On, but this processor doesn't give a temperature." : $"On. {Math.Round(now)} °C now.");
         remove.Visibility = Tracker.HasKey ? Visibility.Visible : Visibility.Collapsed; save.Content = Tracker.HasKey ? "Replace key" : "Save key";
         update.Text = $"You have version {Tracker.Mine.ToString(3)}." + (Tracker.UpdateText.Length > 0 ? " " + Tracker.UpdateText : ""); updateNow.Visibility = Tracker.Update != null && !Tracker.Updating ? Visibility.Visible : Visibility.Collapsed;
         quiet.Text = $"Show No update after {Say.Span(S.QuietMinutes)}"; var n = Tracker.Now.Hidden; hidden.Content = n == 0 ? "No hidden jobs" : $"Show hidden jobs ({n})"; hidden.IsEnabled = n > 0; examples.Content = Tracker.Examples ? "Show my jobs" : "Show example jobs";

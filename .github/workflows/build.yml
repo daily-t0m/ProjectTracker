@@ -1,7 +1,7 @@
 name: Build Windows app
 on:
   push:
-    branches: [main]
+    branches: [main, cpu-temperature]
     paths: ['app/**', '.github/workflows/build.yml']
   workflow_dispatch:
 permissions:
@@ -38,6 +38,9 @@ jobs:
         if: always()
         shell: pwsh
         run: ./app/WindowsCheck/run-finished.ps1
+      - name: Turn the CPU temperature on and off
+        shell: pwsh
+        run: ./app/WindowsCheck/cpu-reader.ps1
       - name: Make the installer
         shell: pwsh
         run: |
@@ -66,6 +69,7 @@ jobs:
 
   # Posts a version once, when the number in app/Directory.Build.props is new and every check passed.
   release:
+    if: github.ref == 'refs/heads/main'
     needs: build
     runs-on: windows-latest
     timeout-minutes: 15

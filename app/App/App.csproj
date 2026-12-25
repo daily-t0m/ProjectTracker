@@ -10,6 +10,7 @@
     <Description>Project Tracker</Description>
     <ApplicationIcon>Icon.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <StartupObject>ProjectTracker.Ui.Start</StartupObject>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <NoWarn>$(NoWarn);WFAC010;WFO0003</NoWarn>
@@ -18,6 +19,8 @@
     <Using Remove="System.Windows.Forms" />
     <Using Remove="System.Drawing" /><Using Include="System.IO" /><Using Include="System.Net.Http" />
     <ProjectReference Include="../Core/Core.csproj" />
+    <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.6" />
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="10.0.0" />
     <Resource Include="../fonts/*.ttf" Link="Fonts/%(Filename)%(Extension)" />
     <Resource Include="Icon.ico" />
     <InternalsVisibleTo Include="WindowsCheck" />

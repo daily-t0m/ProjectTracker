@@ -189,8 +189,8 @@ public partial class MainWindow : Window
         var strip = fit == Fit.Strip; StripMenu.Visibility = strip ? Visibility.Visible : Visibility.Collapsed; FootRight.Visibility = strip ? Visibility.Collapsed : Visibility.Visible; Foot.Padding = strip ? new(16, 6, 8, 5) : new(24, 9, 24, 8);
         FootLeft.Inlines.Clear(); FootLeft.TextWrapping = strip ? TextWrapping.Wrap : TextWrapping.NoWrap; FootRight.Text = tracker.Examples ? git : $"{git}       {pc}"; var p = tracker.Pc; var gap = strip ? "   " : "       ";
         void Add(string a, string b) { if (FootLeft.Inlines.Count > 0) FootLeft.Inlines.Add(new Run(gap)); FootLeft.Inlines.Add(new Run(a + "\u00A0")); FootLeft.Inlines.Add(new Run(b.Replace(' ', '\u00A0')) { Foreground = b == "none" ? Theme.Muted : Theme.Text, FontWeight = FontWeights.Medium }); }
-        Add("CPU", p.Cpu is { } a1 ? a1 + "%" : "none"); Add("GPU", p.Gpu is { } a2 ? a2 + "%" : "none"); Add("CPU temp", p.CpuTemp is { } a3 ? a3 + " °C" : "none"); Add("GPU temp", p.GpuTemp is { } a4 ? a4 + " °C" : "none");
-        FootLeft.ToolTip = p.CpuTemp == null ? "Windows doesn't share the CPU temperature without administrator rights. It shows here while Core Temp or HWiNFO is running." : null;
+        Add("CPU", p.Cpu is { } a1 ? a1 + "%" : "none"); Add("GPU", p.Gpu is { } a2 ? a2 + "%" : "none"); Add("CPU temp", p.CpuTemp is { } a3 ? a3 + " °C" : "off"); Add("GPU temp", p.GpuTemp is { } a4 ? a4 + " °C" : "none");
+        FootLeft.ToolTip = p.CpuTemp == null ? "You can turn on the CPU temperature in Settings." : null;
         if (strip) { FootLeft.Inlines.Add(new LineBreak()); FootLeft.Inlines.Add(new Run(git)); if (!tracker.Examples) { FootLeft.Inlines.Add(new LineBreak()); FootLeft.Inlines.Add(new Run(pc)); } }
     }
 

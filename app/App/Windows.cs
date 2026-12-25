@@ -125,7 +125,7 @@ public sealed class PcStats
 /// </summary>
 public static class CpuHeat
 {
-    public static int? Read() { var t = CoreTemp("CoreTempMappingObject") ?? HwInfo(@"Global\HWiNFO_SENS_SM2"); return t is > 0 and < 130 ? (int)Math.Round(t.Value) : null; }
+    public static int? Read() { var t = CpuShare.Read() is { } own && !double.IsNaN(own) ? own : CoreTemp("CoreTempMappingObject") ?? HwInfo(@"Global\HWiNFO_SENS_SM2"); return t is > 0 and < 130 ? (int)Math.Round(t.Value) : null; }
 
     static T? Shared<T>(string name, Func<System.IO.MemoryMappedFiles.MemoryMappedViewAccessor, T?> read) where T : struct
     {
