@@ -1,0 +1,107 @@
+name: Build Windows app
+on:
+  push:
+    branches: [main]
+    paths: ['app/**', '.github/workflows/build.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: { group: build, cancel-in-progress: true }
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    env: { DOTNET_NOLOGO: 'true', DOTNET_CLI_TELEMETRY_OPTOUT: 'true' }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with: { dotnet-version: 10.0.x }
+      - name: Test the logic
+        run: dotnet run --project app/Tests -c Release
+      - name: Build the app
+        run: dotnet publish app/App -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o out
+      - name: Use a normal screen size
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          Add-Type -TypeDefinition @'
+          using System; using System.Runtime.InteropServices;
+          public static class Scr { [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] public struct DM { [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string name; public short v, dv, size, extra; public int fields, x, y, o, fo; public short color, duplex, yres, tt, collate; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string form; public short log; public int bpp, w, h, flags, freq, a, b, c, d, e, f, g, i; }
+          [DllImport("user32", CharSet = CharSet.Unicode)] static extern bool EnumDisplaySettingsW(string d, int m, ref DM x); [DllImport("user32", CharSet = CharSet.Unicode)] static extern int ChangeDisplaySettingsW(ref DM x, int f);
+          public static string Set() { var x = new DM(); x.size = (short)Marshal.SizeOf(typeof(DM)); var best = x; for (var n = 0; EnumDisplaySettingsW(null, n, ref x); n++) if (x.w <= 2560 && x.w * x.h > best.w * best.h) best = x; return best.w + " by " + best.h + ", result " + ChangeDisplaySettingsW(ref best, 0); } }
+          '@
+          [Scr]::Set()
+      - name: Check the window
+        env: { READ_KEY: '${{ github.token }}' }
+        run: dotnet run --project app/WindowsCheck -c Release -- pictures
+      - name: Run the finished app
+        if: always()
+        shell: pwsh
+        run: ./app/WindowsCheck/run-finished.ps1
+      - name: Make the installer
+        shell: pwsh
+        run: |
+          $v = ([xml](Get-Content app/Directory.Build.props)).Project.PropertyGroup.Version
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"; if (!(Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          & $iscc /Qp "/DMyVersion=$v" "/DMyExe=$PWD\out\ProjectTracker.exe" "/DMyOut=$PWD\setup" app/Installer/setup.iss; if ($LASTEXITCODE) { exit 1 }
+          & $iscc /Qp "/DMyVersion=99.0.0" "/DMyExe=$env:SystemRoot\System32\where.exe" "/DMyOut=$PWD\broken" app/Installer/setup.iss; if ($LASTEXITCODE) { exit 1 }
+          "VERSION=$v" >> $env:GITHUB_ENV
+      - name: Install, update, undo and uninstall
+        shell: pwsh
+        run: ./app/WindowsCheck/install.ps1 setup/ProjectTracker-Setup.exe broken/ProjectTracker-Setup.exe $env:VERSION
+      - name: Make the zip
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory zip | Out-Null; Copy-Item setup/ProjectTracker-Setup.exe zip
+          foreach ($f in 'README.txt', 'PROMPT-CHAT.txt') { [IO.File]::WriteAllText("$PWD\zip\$f", ([IO.File]::ReadAllText("$PWD\app\Release\$f") -replace "`r?`n", "`r`n")) }
+          Compress-Archive zip/* setup/ProjectTracker.zip
+      # Example jobs only. Shown when the build is started by hand.
+      - name: Pictures
+        if: always() && github.event_name == 'workflow_dispatch'
+        shell: pwsh
+        run: |
+          foreach ($f in Get-ChildItem pictures/*.png) { $b = [Convert]::ToBase64String([IO.File]::ReadAllBytes($f)); for ($i = 0; $i -lt $b.Length; $i += 8000) { "PIC:$($f.BaseName):" + $b.Substring($i, [Math]::Min(8000, $b.Length - $i)) } }
+      - uses: actions/upload-artifact@v6
+        with: { name: ProjectTracker, path: setup/, retention-days: 7, if-no-files-found: error }
+
+  # Posts a version once, when the number in app/Directory.Build.props is new and every check passed.
+  release:
+    if: false # held until the checks are reviewed
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env: { GH_TOKEN: '${{ github.token }}', DOTNET_NOLOGO: 'true' }
+    steps:
+      - uses: actions/checkout@v5
+      - id: new
+        shell: pwsh
+        run: |
+          $v = ([xml](Get-Content app/Directory.Build.props)).Project.PropertyGroup.Version; "version=$v" >> $env:GITHUB_OUTPUT
+          $have = gh release list --limit 200 --json tagName --jq '.[].tagName'; if ($LASTEXITCODE) { exit 1 }
+          "post=$(if ($have -contains "v$v") { 'no' } else { 'yes' })" >> $env:GITHUB_OUTPUT
+      - uses: actions/download-artifact@v7
+        if: steps.new.outputs.post == 'yes'
+        with: { name: ProjectTracker, path: setup }
+      - name: Post the version
+        if: steps.new.outputs.post == 'yes'
+        shell: pwsh
+        run: gh release create "v${{ steps.new.outputs.version }}" setup/ProjectTracker.zip setup/ProjectTracker-Setup.exe --target ${{ github.sha }} --title "Project Tracker ${{ steps.new.outputs.version }}" --notes-file app/WHATS-NEW.md
+      - uses: actions/setup-dotnet@v5
+        if: steps.new.outputs.post == 'yes'
+        with: { dotnet-version: 10.0.x }
+      # Nothing below gets a key, the same as someone who isn't signed in.
+      - name: Download the zip and update, without signing in
+        if: steps.new.outputs.post == 'yes'
+        shell: pwsh
+        env: { GH_TOKEN: '', GITHUB_TOKEN: '' }
+        run: |
+          Start-Sleep 10; $t = $env:RUNNER_TEMP; $bad = 0; function Check($what, $ok) { if ($ok) { "  ok    $what" } else { "  FAIL  $what"; $script:bad++ } }
+          curl.exe -sSfL -o "$t\pt.zip" "https://github.com/${{ github.repository }}/releases/latest/download/ProjectTracker.zip"; Check 'the zip downloads without signing in' ($LASTEXITCODE -eq 0)
+          Expand-Archive "$t\pt.zip" "$t\zip"; $names = (Get-ChildItem "$t\zip" | Sort-Object Name | Select-Object -Expand Name) -join ', '; Check "it holds: $names" ($names -eq 'ProjectTracker-Setup.exe, PROMPT-CHAT.txt, README.txt')
+          Check 'its installer is the one that was checked' ((Get-FileHash "$t\zip\ProjectTracker-Setup.exe").Hash -eq (Get-FileHash setup/ProjectTracker-Setup.exe).Hash)
+          $p = Start-Process "$t\zip\ProjectTracker-Setup.exe" '/SILENT /SP- /NOCANCEL /SUPPRESSMSGBOXES' -PassThru; $p.WaitForExit(120000) | Out-Null; Start-Sleep 6; Check 'a clean install from the zip opens' ([bool](Get-Process ProjectTracker -ErrorAction SilentlyContinue))
+          dotnet run --project app/WindowsCheck -c Release -- --update "$t\pt"; Check 'the app finds and downloads the update' ($LASTEXITCODE -eq 0)
+          $was = @(Get-Process ProjectTracker -ErrorAction SilentlyContinue)[0].Id; $p = Start-Process "$t\pt\update.exe" '/SILENT /SP- /NOCANCEL /SUPPRESSMSGBOXES' -PassThru; $p.WaitForExit(120000) | Out-Null; Start-Sleep 6
+          $now = @(Get-Process ProjectTracker -ErrorAction SilentlyContinue); Check 'the downloaded update installs over it and reopens' ($now.Count -eq 1 -and $now[0].Id -ne $was); if ($bad) { exit 1 }

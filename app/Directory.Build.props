@@ -1,0 +1,10 @@
+<Project>
+  <PropertyGroup>
+    <NuGetAudit>false</NuGetAudit>
+    <Version>1.4.0</Version>
+    <Company>daily-t0m</Company>
+    <Product>Project Tracker</Product>
+    <LangVersion>latest</LangVersion>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <AssemblyName>ProjectTracker</AssemblyName>
+    <RootNamespace>ProjectTracker.Ui</RootNamespace>
+    <Description>Project Tracker</Description>
+    <ApplicationIcon>Icon.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <NoWarn>$(NoWarn);WFAC010;WFO0003</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" /><Using Include="System.IO" /><Using Include="System.Net.Http" />
+    <ProjectReference Include="../Core/Core.csproj" />
+    <Resource Include="../fonts/*.ttf" Link="Fonts/%(Filename)%(Extension)" />
+    <Resource Include="Icon.ico" />
+    <InternalsVisibleTo Include="WindowsCheck" />
+  </ItemGroup>
+</Project>

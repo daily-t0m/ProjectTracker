@@ -1,0 +1,15 @@
+# Finished builds, zips, keys and logs never go in this repo
+bin/
+obj/
+publish/
+dist/
+.vs/
+*.exe
+*.dll
+*.pdb
+*.zip
+*.log
+*.user
+*.key
+*.pem
+.env*
