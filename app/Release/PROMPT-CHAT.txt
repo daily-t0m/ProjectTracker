@@ -45,8 +45,10 @@ Where
 - Save it in C:\ProjectTracker\jobs on my PC. Create that folder if it isn't there.
 - If you are linked to my PC but can't reach C:\ProjectTracker, ask me to connect it once, at the start.
 - Name it project_job.json, in lowercase letters, digits and hyphens, such as garden-app_login-page.json. If another job already uses that name, add -2.
-- Use one file for the whole job and overwrite it each time. Don't make new files for updates.
-- If you can, write to a name ending in .json.tmp first, then rename it over the old file.
+- Use one file for the whole job, a few KB at most, with the same name from start to finish.
+- Every save replaces the whole file. Never add to the end of it. You may overwrite your own file without asking me.
+- Never make dated copies, numbered versions, backups or logs. Save only this progress file there, not screenshots, renders or builds.
+- If you can, write to a name ending in .json.tmp first, then rename it over the old file, so no .tmp file is left behind.
 
 GitHub, optional
 - If this project uses GitHub, check that its repo exists in my connected account before you start. If it doesn't, or you can't open it, alert me right away: "GITHUB REPO MISSING: I can't find account/repo. Create it at https://github.com/new, or give me access." Fill in the real names. Don't create it yourself, and don't use another repo.
