@@ -1,1 +1,1 @@
-The CPU temperature can now be read without other software. It's off until you turn it on in Settings. It's new, so compare it with another temperature app the first time, and leave it off on PCs used for online games with anti-cheat. Job names are also easier to read.
+A folder where files were saved just once no longer shows up as "Files changing". It shows when files keep changing, and goes away after 10 quiet minutes.

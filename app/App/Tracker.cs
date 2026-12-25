@@ -129,7 +129,8 @@ public sealed class Tracker : IDisposable
     readonly SemaphoreSlim scan = new(1, 1);
     public void ScanFramesSoon() => Task.Run(() => { scan.Wait(); try { Real.ScanFrames(DateTimeOffset.UtcNow); } finally { scan.Release(); } Look(); });
     Task FrameLoop() => Loop(() => TimeSpan.FromSeconds(Watched ? 15 : 60), () => { if (Real.Local.Frames.All(f => f.Finished != null)) return; scan.Wait(); try { Real.ScanFrames(DateTimeOffset.UtcNow); } finally { scan.Release(); } });
-    Task WorkLoop() => Loop(() => TimeSpan.FromSeconds(Watched ? 45 : 180), () => { Work = WorkReader.Scan(Real.Settings.WorkFolder, stop.Token); Look(); });
+    Task WorkLoop() => Loop(() => TimeSpan.FromSeconds(Watched ? 45 : 180), () => { ScanFolders(); Look(); });
+    internal void ScanFolders() => Work = WorkReader.Scan(Real.Settings.WorkFolder, stop.Token);
     /// <summary>Claude Code sessions, renders and changing folders. Works with no internet and no GitHub key.</summary>
     Task PcLoop()
     {

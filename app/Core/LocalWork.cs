@@ -200,8 +200,8 @@ public sealed class CodeSessions(string folder)
 /// <summary>Puts together everything this PC is doing by itself: Claude Code, background renders and changing project folders.</summary>
 public sealed class LocalWatcher(string workFolder)
 {
-    public const double WorthKeeping = 5, FolderQuiet = 15;
-    readonly Dictionary<string, (RunningProgram Program, ProgramJob Job, string Project)> programs = []; readonly Dictionary<string, DateTimeOffset> busy = []; readonly Dictionary<string, FrameScan> frames = [];
+    public const double WorthKeeping = 5, FolderQuiet = 10;
+    readonly Dictionary<string, (RunningProgram Program, ProgramJob Job, string Project)> programs = []; readonly Dictionary<string, (DateTimeOffset First, bool Again)> busy = []; readonly Dictionary<string, FrameScan> frames = [];
     public List<Job> Jobs { get; private set; } = []; public List<AutoRender> Renders { get; private set; } = [];
 
     public string ProjectOf(string? path, string other)
@@ -250,12 +250,12 @@ public sealed class LocalWatcher(string workFolder)
             if (took >= WorthKeeping) ended.Add(new() { Key = key, Project = p.Project, Name = p.Job.Title, Kind = p.Program.Name, Note = part ? $"{app} closed at frame {done} of {total}" : total != null && p.Job.OutputFolder != null ? $"All {total} frames are there" : $"{app} closed. Check the result", Started = p.Program.Started, Finished = now, Stopped = part, Minutes = took, Folder = p.Job.OutputFolder });
         }
 
-        // A project folder that keeps changing is shown unless something above already explains it.
+        // A project folder that keeps changing is shown unless something above already explains it. One save isn't work: it has to change again later.
         var explained = jobs.Select(j => j.Project).Concat(renders.Select(r => r.Watch.Name)).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var w in work.Projects)
         {
             if (w.Changed is not { } changed || (now - changed).TotalMinutes > FolderQuiet || changed > now.AddMinutes(5)) { busy.Remove(w.Name); continue; }
-            if (!busy.TryGetValue(w.Name, out var since)) busy[w.Name] = since = changed < now ? changed : now; if (explained.Contains(w.Name)) continue;
+            if (!busy.TryGetValue(w.Name, out var seen)) seen = (changed < now ? changed : now, false); if ((changed - seen.First).TotalSeconds >= 30) seen.Again = true; busy[w.Name] = seen; if (!seen.Again || explained.Contains(w.Name)) continue; var since = seen.First;
             jobs.Add(new() { Key = "cw:" + w.Name, Source = JobSource.Pc, Project = w.Name, Name = "Files changing", Kind = "folder", Chat = $"{workFolder}\\{w.Name}", Doing = "Last change " + Say.Ago(changed, now), Note = string.IsNullOrEmpty(w.StatusText) ? w.NewestFile : w.StatusText, Started = since, Updated = now, Folder = $"{workFolder}\\{w.Name}" });
         }
         Jobs = jobs; Renders = renders; return ended;
