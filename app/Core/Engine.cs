@@ -333,13 +333,15 @@ public sealed class Engine
             : n > 0 ? $"Step {j.CurrentStep} of {n}: {j.Steps[j.CurrentStep - 1].Name}" : j.Source == JobSource.ByHand ? "Added by you" : j.Doing.Length > 0 ? j.Doing : "No step list";
         var late = ended == null && status != JobStatus.Quiet && rec.FirstHigh is { } fh && used > fh + 1 ? $"{Say.Span(used - fh)} past its first estimate" : "";
         var range = est == null ? "No estimate" : Say.Range(est.Low, est.High);
+        // Scripts and changing folders have no end the app could know, so they show how long they have been going.
+        var open = est == null && n == 0 && (j.Key.StartsWith("pc:") || j.Key.StartsWith("cw:")); var going = $"or {Say.Span((now - j.Started).TotalMinutes)}, no set end";
         var (left, hint, finish) = status switch
         {
             JobStatus.Done => ("Finished", Say.Lower(Say.Ended(ended!.Value, now)), Say.Ended(ended.Value, now)),
             JobStatus.NeedsYou => (range, est == null ? "waiting for you" : "left once you answer", "After you answer"),
             JobStatus.Stuck => (range, est == null ? "waiting for a fix" : "left once it is fixed", "After it is fixed"),
             JobStatus.Quiet => ("Unknown", "last heard " + Say.When(j.Updated, now), "Last heard " + Say.When(j.Updated, now)),
-            _ => est == null ? (range, "not enough to estimate yet", "Not enough to estimate yet") : (range, Say.Lower(Say.Around(now, est.Mid)), Say.Around(now, est.Mid)),
+            _ => open ? (j.Kind == "folder" ? "Active" : "Running", "f" + going, "F" + going) : est == null ? (range, "not enough to estimate yet", "Not enough to estimate yet") : (range, Say.Lower(Say.Around(now, est.Mid)), Say.Around(now, est.Mid)),
         };
         var silent = $"Quiet for {Say.Span((now - j.Updated).TotalMinutes)}, may have stopped";
         return new()

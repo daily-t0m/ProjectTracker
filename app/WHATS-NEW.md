@@ -1,1 +1,1 @@
-A job no longer shows "No update" and "Unknown" too early. Any fresh save on your PC now counts as an update, even if the chat wrote an old time inside the file.
+Scripts and changing folders now say Running or Active and how long they've been going, instead of "No estimate". Real jobs still show their time left.
