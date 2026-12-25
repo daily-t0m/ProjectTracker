@@ -111,6 +111,7 @@ Put("7", File("Racing Game", "Map", "done", seven, [30, 1, 1, 1, 1, 1, 1], 0, qu
 
 Part("GitHub, with a stand-in that can fail");
 var hub = new FakeHub(); string? key = null; var reader = new GitHubReader(() => key, hub); var cache = new Cache();
+Check("a chat name that repeats the title is left out", Say.ChatLine("Project Tracker app", "Project Tracker", "Adding CPU temps", false) == "" && Say.ChatLine("", "A", "B", true) == ""); Check("one that says more is kept", Say.ChatLine("Weekend ideas", "Garden App", "Login page", true) == "Chat: Weekend ideas" && Say.ChatLine("On this PC", "Garden App", "Files", false) == "On this PC");
 foreach (var (typed, want) in new[] { ("me/garden", "me/garden"), (" https://github.com/me/garden.git ", "me/garden"), ("github.com/me/garden/", "me/garden"), ("garden", ""), ("me/a/b", ""), ("me/../x", ""), ("me/ga rden", "") }) { var got = GitHubReader.RepoName(typed); Check($"repo name \"{typed}\"", (got is { } g ? $"{g.Owner}/{g.Repo}" : "") == want, got); }
 async Task<LinkState> Poll() => (await reader.Check(cache, "your-name", "ProjectTracker", Now)).State;
 Check("no key yet", (await Poll()).Link == Link.NoKey && hub.Calls == 0);

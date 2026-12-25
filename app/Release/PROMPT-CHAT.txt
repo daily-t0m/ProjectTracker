@@ -76,7 +76,7 @@ Rules
 What goes in the file
 - format: always 1
 - project: the project's name
-- job: a short name for this job
+- job: what is being done, in a few words, such as Building the login page. Don't repeat the project's name.
 - chat: this chat's name as I see it, or a short description I'd recognize
 - kind: build, fix, design, render, research, data or other
 - state: working, needs_me, stuck, done or stopped
@@ -99,7 +99,7 @@ Example: a job on step 3 of 5 that waited 10 minutes for an answer
 {
   "format": 1,
   "project": "Garden App",
-  "job": "Login page",
+  "job": "Building the login page",
   "chat": "Garden App login",
   "kind": "build",
   "state": "working",

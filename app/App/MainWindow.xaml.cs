@@ -123,7 +123,7 @@ public partial class MainWindow : Window
     void Fill(JobRow r)
     {
         var color = Theme.For(r.Status); var vm = new JobVm(r);
-        DProject.Text = r.Project; DName.Text = r.Name; DChat.Text = r.Source == JobSource.GitHub ? r.Chat.Length > 0 ? "Chat: " + r.Chat : "" : r.Chat; DChat.Visibility = DChat.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        DProject.Text = r.Project; DName.Text = r.Name; DChat.Text = Core.Say.ChatLine(r.Chat, r.Project, r.Name, r.Source == JobSource.GitHub); DChat.Visibility = DChat.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         BigRing.Row = r; DTag.Background = vm.TagBack; DTag.BorderBrush = vm.TagEdge; DTag.BorderThickness = new(1); DWord.Text = r.Word; DWord.Foreground = vm.TagText;
         DLeft.Text = r.Left; SizeWords(); DHint.Text = r.LeftHint;
         Two(KeyOuter, "Outer ring: ", r.Source == JobSource.Frames ? r.Step.ToLowerInvariant() : r.Steps.Count == 0 ? "no steps to show" : r.Status == JobStatus.Done ? "all steps" : "step " + r.Count.Replace("/", " of "));

@@ -5,6 +5,14 @@ namespace ProjectTracker.Core;
 /// <summary>Turns times into the words on screen.</summary>
 public static class Say
 {
+    /// <summary>The chat's name, or nothing when it only repeats the project and job above it.</summary>
+    public static string ChatLine(string chat, string project, string job, bool github)
+    {
+        static IEnumerable<string> Words(string t) => t.ToLowerInvariant().Split([' ', '-', '_', ',', '.', ':', '/'], StringSplitOptions.RemoveEmptyEntries);
+        var known = Words(project).Concat(Words(job)).Concat(["app", "chat", "project", "the", "claude"]).ToHashSet();
+        return Words(chat).All(known.Contains) ? "" : github ? "Chat: " + chat : chat;
+    }
+
     static readonly CultureInfo En = CultureInfo.GetCultureInfo("en-US");
     public static TimeZoneInfo Zone { get; set; } = TimeZoneInfo.Local;
 
