@@ -1,1 +1,1 @@
-Anyone can use the app now. It asks for your project folder the first time, GitHub is optional, and updates need no key. New here? Download ProjectTracker.zip.
+The CPU temperature can be read without other software. It's off until you turn it on in Settings, and it isn't meant for PCs used for online games with anti-cheat.

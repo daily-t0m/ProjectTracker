@@ -43,11 +43,15 @@ To post a version, raise the number in `app/Directory.Build.props` and write a l
 | Windows Credential Manager | Your GitHub key. It is never in a file |
 | `%TEMP%\.net\ProjectTracker` | Parts Windows unpacks from the single file when it first starts |
 
-Windows doesn't give the processor temperature without administrator rights, so the app reads it from Core Temp or HWiNFO (with Shared Memory Support on) while one of them is running, and shows "none" otherwise. Graphics card load and temperature need an NVIDIA card.
+Windows doesn't give the processor temperature to ordinary apps, so it's off at first. **Settings > CPU temperature > Turn on** adds a small background reader (a Windows service in `%ProgramFiles%\Project Tracker CPU Reader`) and the [PawnIO](https://pawnio.eu) driver, downloaded from its maker and checked against a fixed SHA-256 fingerprint. Windows asks for administrator approval once. The reader shares only the temperature with the app, and the app itself never runs as administrator. **Turn off and remove** takes both away, and so does uninstalling the app. Some anti-cheat blocks this driver, so leave it off on a PC used for online games. If Core Temp or HWiNFO (with Shared Memory Support on) is already running, the app uses that instead. Graphics card load and temperature need an NVIDIA card.
 
 ## History
 
 A finished job stays in the main list as Done for a week, then moves to History. **Move to history** does it sooner. If a finished job is worked on again, it comes back to the main list and its earlier run stays in history. **History** under a job shows everything its project has finished. It appears once there is something earlier to show. History can be searched by project, job, day or month.
+
+## Other people's work in here
+
+The CPU temperature uses [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) 0.9.6, unchanged, under the Mozilla Public License 2.0.
 
 ## Estimates
 

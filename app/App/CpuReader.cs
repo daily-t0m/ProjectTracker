@@ -136,7 +136,9 @@ public static class CpuReader
                 File.WriteAllText(Ours, "Project Tracker added the PawnIO driver, so removing the reader removes it too."); var code = Go(DriverSetup, "-install", "-silent"); restart = code is 3010 or 1641;
                 if (code != 0 && !restart || !DriverThere) { Clean(); return 4; }
             }
-            Sc("stop", Service); Gone(); File.Copy(Environment.ProcessPath!, Exe, true);
+            Sc("stop", Service); Gone();
+            // Windows can hold the old copy for a moment after the reader stops.
+            for (var i = 0; ; i++) try { File.Copy(Environment.ProcessPath!, Exe, true); break; } catch (Exception e) when (i < 40 && e is (IOException or UnauthorizedAccessException)) { Thread.Sleep(500); }
             if (!Installed && Sc("create", Service, "binPath=", $"\"{Exe}\" {Run}", "start=", "auto", "obj=", "LocalSystem", "DisplayName=", "Project Tracker CPU Reader") != 0) { Clean(); return 6; }
             Sc("description", Service, "Reads the processor temperature for Project Tracker. Turn it off in the app's Settings."); Sc("failure", Service, "reset=", "86400", "actions=", "restart/60000/restart/60000//0");
             // Windows unpacks parts of the program when it starts. They go in this protected folder, not in a shared temporary one.
