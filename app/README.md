@@ -40,7 +40,8 @@ To post a version, raise the number in `app/Directory.Build.props` and write a l
 | Render folders you pick | Reads file names, sizes and dates. Opens nothing |
 | `%APPDATA%\ProjectTracker` | Its own settings, the last known jobs, first estimates and the last 300 jobs that ended on this PC |
 | `%LOCALAPPDATA%\Programs\Project Tracker` | The app itself and the version before it |
-| Windows Credential Manager | Your GitHub key. It is never in a file |
+| Windows Credential Manager | Your GitHub key, and the phone page's secret if you turn that on. Neither is ever in a file |
+| Your phone page | Only if you turn it on: gets project, job and step names and times |
 | `%TEMP%\.net\ProjectTracker` | Parts Windows unpacks from the single file when it first starts |
 
 Windows doesn't give the processor temperature to ordinary apps, so it's off at first. **Settings > CPU temperature > Turn on** adds a small background reader (a Windows service in `%ProgramFiles%\Project Tracker CPU Reader`) and the [PawnIO](https://pawnio.eu) driver, downloaded from its maker and checked against a fixed SHA-256 fingerprint. Windows asks for administrator approval once. The reader shares only the temperature with the app, and the app itself never runs as administrator. **Turn off and remove** takes both away, and so does uninstalling the app. Some anti-cheat blocks this driver, so leave it off on a PC used for online games. If Core Temp or HWiNFO (with Shared Memory Support on) is already running, the app uses that instead. Graphics card load and temperature need an NVIDIA card.
@@ -56,6 +57,10 @@ The CPU temperature uses [LibreHardwareMonitor](https://github.com/LibreHardware
 ## Claude usage
 
 **Settings > Claude usage > Copy PowerShell command** gives a command to paste into PowerShell once, in the Windows account where you use Claude Code. The numbers count everything on the account: the website, the apps and Claude Code. The command adds a [status line](https://code.claude.com/docs/en/statusline) script that saves the 5-hour and weekly percentages to `claude-usage.json` in the project folder. The app only reads that file. It needs a Pro, Max or Ultra plan, and refreshes when Claude Code gets a reply.
+
+## Phone widget
+
+Off at first. **Settings > Phone widget** sends the list of running jobs to a private page in your own Cloudflare account, so a widget on your phone can show them. Only project, job and step names and times are sent. It is the only thing this app ever sends out. The [phone folder](../phone) has the page and its setup.
 
 ## Estimates
 

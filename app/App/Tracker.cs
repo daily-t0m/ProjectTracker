@@ -30,16 +30,16 @@ public sealed class Tracker : IDisposable
     readonly Dispatcher ui; readonly CancellationTokenSource stop = new(); readonly GitHubReader github; readonly Updater updater; readonly Store? store; readonly SemaphoreSlim hurry = new(0, 1);
     string? key; DispatcherTimer? clock;
 
-    public Tracker(Store? store, Dispatcher ui, HttpMessageHandler? http = null, string? key = null)
+    public Tracker(Store? store, Dispatcher ui, HttpMessageHandler? http = null, string? key = null, HttpMessageHandler? phoneHttp = null)
     {
-        Real = new Engine(store); this.ui = ui; this.key = key; github = new GitHubReader(() => this.key, http); updater = new Updater(); if (store?.Used == true) Real.Settings.SetUp = true; this.store = store;
+        Real = new Engine(store); this.ui = ui; this.key = key; github = new GitHubReader(() => this.key, http); updater = new Updater(); phone = new Phone(phoneHttp); if (store?.Used == true) Real.Settings.SetUp = true; this.store = store;
         if (key == null) Link = new(Core.Link.NoKey, "GitHub isn't set up");
         Look();
     }
 
     public void Start()
     {
-        _ = Task.Run(PollLoop); _ = Task.Run(FrameLoop); _ = Task.Run(WorkLoop); _ = Task.Run(PcLoop); _ = Task.Run(UpdateLoop); _ = Task.Run(StatsLoop);
+        _ = Task.Run(PollLoop); _ = Task.Run(FrameLoop); _ = Task.Run(WorkLoop); _ = Task.Run(PcLoop); _ = Task.Run(UpdateLoop); _ = Task.Run(StatsLoop); _ = Task.Run(PhoneLoop);
         clock = new DispatcherTimer(TimeSpan.FromSeconds(10), DispatcherPriority.Background, (_, _) => Look(), ui); clock.Start();
     }
 
@@ -154,11 +154,43 @@ public sealed class Tracker : IDisposable
             var ended = watcher.Update(programs, sessions.Scan(now), Work, open, now); Real.SetPc(watcher.Jobs, watcher.Renders, ended, WorkReader.JobFiles(Real.Settings.WorkFolder)); PcChecked = DateTimeOffset.UtcNow; Usage = Core.Usage.Read(Real.Settings.WorkFolder); Look();
         }, wake);
     }
+    // The phone page. Its secret is kept in Windows Credential Manager, like the GitHub key.
+    const string PhoneName = "Project Tracker phone page"; readonly Phone phone; readonly SemaphoreSlim sending = new(1, 1);
+    public string PhoneText { get; private set; } = "";
+    public DateTimeOffset? PhoneSent => phone.Sent;
+    public string? PhoneLink => Real.Settings.PhonePage.Length > 0 && KeyVault.Load(PhoneName) is { } s ? Phone.Link(Real.Settings.PhonePage, s) : null;
+    async Task PhoneLoop() { try { while (true) { await Task.Delay(TimeSpan.FromSeconds(20), stop.Token); if (Real.Settings.Phone) await SendPhone(false); } } catch (OperationCanceledException) { } }
+    async Task<bool> SendPhone(bool hurry)
+    {
+        await sending.WaitAsync(stop.Token);
+        try
+        {
+            if (!hurry && !Real.Settings.Phone) return false; if (KeyVault.Load(PhoneName) is not { } secret) { PhoneText = "Turn it off and on again: its secret is gone from Windows Credential Manager"; Tell(); return false; }
+            var at = DateTimeOffset.UtcNow; if (await phone.Send(Real.Settings.PhonePage, secret, Real.Read(at), at, stop.Token, hurry) is { } problem) { PhoneText = problem; Tell(); return problem.Length == 0; } return true;
+        }
+        catch (Exception e) when (e is not OperationCanceledException and not OutOfMemoryException) { PhoneText = "Something went wrong while sending"; Tell(); return false; }
+        finally { sending.Release(); }
+    }
+    /// <summary>Turns sending on once a first list has really arrived.</summary>
+    public async Task PhoneOn(string typed)
+    {
+        if (Phone.Clean(typed) is not { } page) { PhoneText = "That isn't a workers.dev address"; Tell(); return; }
+        if (KeyVault.Load(PhoneName) == null && !KeyVault.Save(Phone.NewSecret(), PhoneName)) { PhoneText = "Windows couldn't save the secret"; Tell(); return; }
+        PhoneText = "Sending the first list"; Real.Settings.PhonePage = page; Tell(); Real.Settings.Phone = await SendPhone(true); Real.SaveSettings(); Tell();
+    }
+    /// <summary>Stops sending and deletes the list from the page. The secret stays, so the widget's link works again later.</summary>
+    public async Task PhoneOff()
+    {
+        Real.Settings.Phone = false; Real.SaveSettings(); await sending.WaitAsync();
+        try { PhoneText = KeyVault.Load(PhoneName) is { } s ? await phone.Clear(Real.Settings.PhonePage, s, stop.Token) : ""; if (PhoneText.Length > 0) PhoneText += ". Sending has stopped, but the last list is still on the page"; } finally { sending.Release(); }
+        Tell();
+    }
+
     async Task StatsLoop() { var stats = new PcStats(); await Loop(() => TimeSpan.FromSeconds(Watched ? 3 : 30), () => { if (Watched) { Pc = stats.Read(); ui.BeginInvoke(() => Changed?.Invoke()); } }); }
 
     /// <summary>Claude's own usage limits, when Claude Code has been set up to save them.</summary>
     public Usage? Usage { get; internal set; }
     internal void PretendUpdate(UpdateInfo? u, string text) { Update = u; UpdateText = text; Changed?.Invoke(); }
     internal void Pretend(LinkState link, PcState pc, WorkScan work) { Link = link; Pc = pc; Work = work; Look(); }
-    public void Dispose() { stop.Cancel(); clock?.Stop(); github.Dispose(); updater.Dispose(); }
+    public void Dispose() { stop.Cancel(); clock?.Stop(); github.Dispose(); updater.Dispose(); phone.Dispose(); }
 }

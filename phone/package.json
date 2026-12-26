@@ -1,0 +1,7 @@
+{
+  "name": "project-tracker-phone",
+  "private": true,
+  "type": "module",
+  "scripts": { "deploy": "wrangler deploy", "test": "node test.mjs" },
+  "devDependencies": { "wrangler": "^4.45.0" }
+}

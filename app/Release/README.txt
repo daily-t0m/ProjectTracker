@@ -48,6 +48,12 @@ The app can show how much of your Claude 5-hour and weekly limits is used, next 
 To remove it, take the "statusLine" line out of settings.json in your user folder's .claude folder.
 
 
+PHONE WIDGET, OPTIONAL
+
+The app can send your running jobs to a small private page of your own, for a widget on your phone. It is off unless you turn it on. The page is free on Cloudflare, and the steps are here:
+https://github.com/daily-t0m/ProjectTracker/tree/main/phone
+
+
 UPDATES
 
 The app checks for a new version once a day and shows an Update now button. You don't need a key, a GitHub account or this zip again. Your settings and history are kept. If a new version can't start, the one you had is put back.

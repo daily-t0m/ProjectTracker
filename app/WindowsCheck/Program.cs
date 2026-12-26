@@ -57,7 +57,7 @@ static class Program
         var trace = new StringWriter(); PresentationTraceSources.Refresh(); PresentationTraceSources.DataBindingSource.Listeners.Add(new TextWriterTraceListener(trace)); PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Error;
 
         Console.WriteLine("\nThe window");
-        var temp = Directory.CreateTempSubdirectory("ptcheck").FullName; var tracker = new Tracker(new Store(temp), Dispatcher.CurrentDispatcher, key: "github_pat_test"); var set = tracker.Real.Settings; set.Movement = false; set.SetUp = true;
+        var temp = Directory.CreateTempSubdirectory("ptcheck").FullName; var tracker = new Tracker(new Store(temp), Dispatcher.CurrentDispatcher, key: "github_pat_test", phoneHttp: new PhoneStub()); var set = tracker.Real.Settings; set.Movement = false; set.SetUp = true;
         tracker.Pretend(new(Link.Ok, "", DateTimeOffset.UtcNow.AddDays(80)), new(true, false, true, 38, 96, 64, 71), Examples.Work); tracker.PcChecked = DateTimeOffset.UtcNow; tracker.Real.Cache.LastGood = DateTimeOffset.UtcNow.AddMinutes(-1);
         using var tray = new Tray(); tray.Shown = true; var w = new MainWindow(tracker, tray) { Width = 1500, Height = 940 }; w.Show(); Pump(400); Console.WriteLine($"        screen {SystemParameters.PrimaryScreenWidth} by {SystemParameters.PrimaryScreenHeight}, window {w.ActualWidth} by {w.ActualHeight}"); w.Width = 1500; w.Height = 940; Pump(200);
         Check("opens with no jobs", Words(w).Contains("Nothing is running")); Picture(w, "00-empty", 1);
@@ -88,6 +88,12 @@ static class Program
         Console.WriteLine("\nClaude usage"); tracker.ShowExamples(false); w.ClosePage(); Pump(); Check("hidden until it is set up", Named<TextBlock>(w, "UsageLine").Visibility != Visibility.Visible); var clockNow = DateTimeOffset.UtcNow;
         string Line() => new System.Windows.Documents.TextRange(Named<TextBlock>(w, "UsageLine").ContentStart, Named<TextBlock>(w, "UsageLine").ContentEnd).Text; w.Width = 1500; tracker.Usage = new(new(84.2, clockNow.AddMinutes(95)), new(61, clockNow.AddDays(3)), clockNow); w.Render(); Pump(300);
         Check("shows both limits by the clock", Line().Contains("Claude 5-hour 84% used, resets") && Line().Contains("Weekly 61% used, resets"), Line()); Picture(w, "24-usage"); Overflow(w, "usage line"); w.Width = 900; Pump(300); Overflow(w, "usage line, narrower"); Picture(w, "25-usage-narrow"); w.Width = 1500; tracker.Usage = null; w.Render(); tracker.ShowExamples(true); Pump(200);
+        Console.WriteLine("\nPhone widget"); w.Width = 1500; w.Render(); tracker.ShowExamples(true); Click(w, "Settings"); System.Windows.Controls.TextBox Page() => All<System.Windows.Controls.TextBox>(w).First(t => t.MaxLength == 200); Page().BringIntoView(); Pump(300);
+        Check("off at first, with nothing sent", !set.Phone && PhoneStub.Asked.Count == 0 && !All<Button>(w).Any(b => b.IsVisible && b.Content is "Copy widget link")); Page().Text = "https://evil.com"; Click(w, "Start sending"); Pump(300); Check("only a workers.dev address is taken", !set.Phone && Words(w).Contains("isn't a workers.dev address") && PhoneStub.Asked.Count == 0);
+        Page().Text = "test-page.me.workers.dev"; Click(w, "Start sending"); Pump(1500); Check("turning it on sends the list", set.Phone && PhoneStub.Asked is [{ How: "POST" }] && Words(w).Contains("On. Last sent"), string.Join(", ", PhoneStub.Asked)); Picture(w, "26-phone", 1); Overflow(w, "phone settings");
+        var linked = ""; for (var i = 0; i < 5 && linked.Length == 0; i++) try { Click(w, "Copy widget link"); linked = System.Windows.Clipboard.GetText(); } catch (System.Runtime.InteropServices.ExternalException) { Pump(300); } Check("the widget link is copied", linked.StartsWith("https://test-page.me.workers.dev/j/") && linked == PhoneStub.Asked[0].Url);
+        var hush = KeyVault.Load("Project Tracker phone page"); Check("the secret is in Windows Credential Manager and in no file", hush is { Length: 43 } && !Directory.EnumerateFiles(temp).Any(f => File.ReadAllText(f).Contains(hush)) && !linked.Contains(hush));
+        Click(w, "Stop and delete the list"); Pump(800); Check("stopping deletes the list", !set.Phone && PhoneStub.Asked[^1].How == "DELETE" && Words(w).Contains("Start sending")); KeyVault.Remove("Project Tracker phone page"); tracker.ShowExamples(false); w.ClosePage(); Pump();
         Console.WriteLine("\nCPU temperature"); const string shared = @"Local\PtHeat"; Check("no reader: no number", CpuShare.Read(shared) == null);
         using (var give = new CpuShare.Writer(shared, "D:P(A;;GA;;;WD)")) { give.Set(null); Check("a reader without a sensor says so", CpuShare.Read(shared) is double.NaN); give.Set(61.4); Check("a reading comes across", CpuShare.Read(shared) == 61.4); }
         Check("Intel's own name is used first", CpuReader.Pick([("CPU Core #1", 71f), ("CPU Core #1 Distance to TjMax", 29f), ("Core Max", 72f), ("CPU Package", 70f)]) == 70); Check("and AMD's", CpuReader.Pick([("Core (Tctl/Tdie)", 58f), ("CCD1 (Tdie)", 55f)]) == 58); Check("empty sensors give nothing", CpuReader.Pick([("CPU Package", null), ("Core Max", 0f)]) == null);
@@ -152,4 +158,10 @@ static class Program
         Check("no errors while clicking around", wrong.Count == 0, string.Join("\n", wrong.Take(2))); var binding = trace.ToString(); Check("every label on screen is wired up", binding.Length == 0, binding.Length > 900 ? binding[..900] : binding);
         tracker.Dispose(); Directory.Delete(temp, true); Console.WriteLine($"\n{good} passed, {bad} failed"); return bad == 0 ? 0 : 1;
     }
+}
+
+sealed class PhoneStub : System.Net.Http.HttpMessageHandler
+{
+    public static readonly List<(string How, string Url)> Asked = [];
+    protected override Task<System.Net.Http.HttpResponseMessage> SendAsync(System.Net.Http.HttpRequestMessage q, CancellationToken ct) { Asked.Add((q.Method.Method, q.RequestUri!.ToString())); return Task.FromResult(new System.Net.Http.HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new System.Net.Http.StringContent("{}") }); }
 }

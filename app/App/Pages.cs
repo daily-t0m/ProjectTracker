@@ -170,7 +170,7 @@ public sealed class SetupPage : Page
 
 public sealed class SettingsPage : Page
 {
-    readonly PasswordBox key = new() { Width = 420, HorizontalAlignment = HorizontalAlignment.Left }; readonly TextBlock state = Words("", 15), wrong = Words("", 14, Theme.Stuck), quiet = Words("", 15), update = Words("", 15), heat = Words("", 15), use = Words("", 15); readonly Button updateNow, remove, heatOn, heatOff, hidden, examples; readonly Button save;
+    readonly PasswordBox key = new() { Width = 420, HorizontalAlignment = HorizontalAlignment.Left }; readonly TextBlock state = Words("", 15), wrong = Words("", 14, Theme.Stuck), quiet = Words("", 15), update = Words("", 15), heat = Words("", 15), use = Words("", 15), phone = Words("", 15); readonly TextBox page = new() { Width = 420, HorizontalAlignment = HorizontalAlignment.Left, MaxLength = 200 }; readonly Button phoneOn, phoneOff, phoneCopy; string? phoneNews; readonly Button updateNow, remove, heatOn, heatOff, hidden, examples; readonly Button save;
     public const string KeyPage = "https://github.com/settings/personal-access-tokens/new"; readonly WhereBox where;
     Settings S => Tracker.Real.Settings;
     public SettingsPage(MainWindow w, Tracker t) : base(w, t, "Settings")
@@ -192,6 +192,12 @@ public sealed class SettingsPage : Page
         Add(Words("Shows how much of your Claude 5-hour and weekly limits is used, at the top of the window. It counts everything on your account: the website, the apps and Claude Code. The numbers come from Claude Code, so they refresh when it replies. It costs no usage, and the app never signs in to Claude.", 13.5, Theme.Muted), 0, 6);
         Add(Words("To turn it on, copy the command and paste it into PowerShell once. Use the Windows account where you use Claude Code. It needs no administrator rights.", 13.5, Theme.Muted), 0, 10);
         Add(Press("Copy PowerShell command", () => { try { System.Windows.Clipboard.SetText(Usage.SetupCommand(S.WorkFolder)); useNews = "Copied. Paste it into PowerShell and press Enter."; } catch (System.Runtime.InteropServices.ExternalException) { useNews = "Windows couldn't copy it. Try again."; } Refresh(); }));
+        Head("Phone widget"); Add(phone, 0, 8);
+        Add(Words("Sends your running jobs to a private page of your own, so a widget on your phone can show them. It sends the project, job and step names and the times, and nothing else. This PC has to be on.", 13.5, Theme.Muted), 0, 6);
+        Add(Words("You need a free Cloudflare page first. The steps are in the phone folder on this app's GitHub page. Anyone who has the widget link can see the list, so keep it to yourself.", 13.5, Theme.Muted), 0, 10);
+        Add(Words("Page address, ending in workers.dev", 14, Theme.Muted), 0, 4); page.Text = S.PhonePage; Add(page, 0, 8);
+        phoneOn = Press("Start sending", () => _ = Tracker.PhoneOn(page.Text)); phoneOff = Press("Stop and delete the list", () => _ = Tracker.PhoneOff());
+        phoneCopy = Press("Copy widget link", () => { try { if (Tracker.PhoneLink is { } l) { System.Windows.Clipboard.SetText(l); phoneNews = "Copied."; } } catch (System.Runtime.InteropServices.ExternalException) { phoneNews = "Windows couldn't copy it. Try again."; } Refresh(); }); Add(Side(phoneOn, phoneCopy, phoneOff));
         Head("CPU temperature"); Add(heat, 0, 8);
         Add(Words("Turning it on adds a small background reader and the PawnIO driver, which comes from its maker. Windows asks for administrator approval once. Turning it off removes both.", 13.5, Theme.Muted), 0, 6);
         Add(Words("Leave it off if you play online games. Some anti-cheat blocks this driver: FACEIT won't start while it's installed. Others could treat it the same way.", 13.5, Theme.Need), 0, 10);
@@ -221,13 +227,15 @@ public sealed class SettingsPage : Page
         };
         var at = DateTimeOffset.UtcNow; string Limit(UsageWindow? x) { if (x == null) return "no number yet"; var (p, a) = Usage.Say(x, at); return (p + " " + a).Trim(); }
         use.Text = useNews ?? (Tracker.Usage is { } u ? $"5-hour: {Limit(u.FiveHour)}. Weekly: {Limit(u.Weekly)}. {(u.Age(at) is { Length: > 0 } old ? char.ToUpper(old[0]) + old[1..] + "." : "")}".Trim() : "Not set up.");
+        var sends = S.Phone; phoneOn.Visibility = sends ? Visibility.Collapsed : Visibility.Visible; phoneOff.Visibility = phoneCopy.Visibility = sends ? Visibility.Visible : Visibility.Collapsed; page.IsEnabled = !sends;
+        phone.Text = (Tracker.PhoneText.Length > 0 ? Tracker.PhoneText + "." : !sends ? "Off." : Tracker.PhoneSent is { } went ? $"On. Last sent {Say.Ago(went, at)}." : "On. Waiting for the first send.") + (sends && phoneNews != null ? " " + phoneNews : "");
         var on = CpuReader.Installed; heatOn.Visibility = on || heatBusy ? Visibility.Collapsed : Visibility.Visible; heatOff.Visibility = on && !heatBusy ? Visibility.Visible : Visibility.Collapsed;
         heat.Text = heatBusy ? "Working. Windows may ask for approval." : heatNews ?? (!on ? "Off." : CpuShare.Read() is not { } now ? "On, waiting for the first reading." : double.IsNaN(now) ? "On, but this processor doesn't give a temperature." : $"On. {Math.Round(now)} °C now.");
         remove.Visibility = Tracker.HasKey ? Visibility.Visible : Visibility.Collapsed; save.Content = Tracker.HasKey ? "Replace key" : "Save key";
         update.Text = $"You have version {Tracker.Mine.ToString(3)}." + (Tracker.UpdateText.Length > 0 ? " " + Tracker.UpdateText : ""); updateNow.Visibility = Tracker.Update != null && !Tracker.Updating ? Visibility.Visible : Visibility.Collapsed;
         quiet.Text = $"Show No update after {Say.Span(S.QuietMinutes)}"; var n = Tracker.Now.Hidden; hidden.Content = n == 0 ? "No hidden jobs" : $"Show hidden jobs ({n})"; hidden.IsEnabled = n > 0; examples.Content = Tracker.Examples ? "Show my jobs" : "Show example jobs";
     }
-    protected override void Refitted() { key.Width = Narrow ? 270 : 420; where.Fit(Narrow); }
+    protected override void Refitted() { key.Width = Narrow ? 270 : 420; where.Fit(Narrow); page.Width = Narrow ? 270 : 420; }
     void Paste() { try { if (System.Windows.Clipboard.ContainsText()) { key.Password = System.Windows.Clipboard.GetText().Trim(); wrong.Text = ""; } else wrong.Text = "There is nothing to paste. Copy the key on GitHub first."; } catch (System.Runtime.InteropServices.ExternalException) { wrong.Text = "Windows is busy with the clipboard. Try again."; } }
     void Save()
     {

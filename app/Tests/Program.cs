@@ -162,6 +162,24 @@ foreach (var m in new[] { HttpMethod.Post, HttpMethod.Put, HttpMethod.Patch, Htt
 { var stopped = false; try { await gate.SendAsync(new(m, "https://api.github.com/repos/a/b/contents/x")); } catch (InvalidOperationException) { stopped = true; } Check($"{m} is blocked", stopped); }
 { var stopped = false; try { await gate.GetAsync("https://example.com/"); } catch (InvalidOperationException) { stopped = true; } Check("any other address is blocked", stopped); }
 
+Part("The phone page");
+{
+    foreach (var (typed, want) in new[] { ("project-tracker-phone.me.workers.dev", "https://project-tracker-phone.me.workers.dev"), (" https://A.me.workers.dev/ ", "https://a.me.workers.dev"), ("http://a.me.workers.dev", ""), ("https://evil.com", ""), ("https://workers.dev.evil.com", ""), ("https://x@a.me.workers.dev", ""), ("https://a.me.workers.dev:8443", ""), ("", "") }) Check($"address {typed.Trim()}", (Phone.Clean(typed) ?? "") == want, Phone.Clean(typed));
+    var secret = Phone.NewSecret(); const string pageAt = "https://a.me.workers.dev"; Check("the link doesn't hold the secret", secret.Length == 43 && Phone.NewSecret() != secret && !Phone.Link(pageAt, secret).Contains(secret) && Phone.Link(pageAt, secret).Length == pageAt.Length + 67);
+    var got = new List<(string How, string Url, string Key, string Body)>(); var code = HttpStatusCode.OK;
+    using var phone = new Phone(new PhoneHub(q => { got.Add((q.Method.Method, q.RequestUri!.ToString(), q.Headers.Authorization?.ToString() ?? "", q.Content?.ReadAsStringAsync().Result ?? "")); return code == 0 ? throw new HttpRequestException() : new(code) { Content = new StringContent("{}") }; }));
+    var jobs = With(("a.json", File("Racing Game", "Map", "needs_me", seven, [30], 5, wait: 10)), ("b.json", File("Racing Game", "Sound", "working", seven, [30, 20], 5)), ("c.json", File("Racing Game", "Old", "done", ["A"], [5], 0))); jobs.Cache.Files["a.json"].Text = jobs.Cache.Files["a.json"].Text;
+    Check("sends the first list", await phone.Send(pageAt, secret, jobs.Read(Now), Now, default) == "" && got.Count == 1 && got[0].How == "POST" && got[0].Url == Phone.Link(pageAt, secret) && got[0].Key == "Bearer " + secret);
+    using var doc = JsonDocument.Parse(got[0].Body); var sentJobs = doc.RootElement.GetProperty("jobs"); Check("with the running jobs only", sentJobs.GetArrayLength() == 2 && sentJobs[0].GetProperty("state").GetString() == "needs_me", got[0].Body);
+    var one = sentJobs[1]; Check("with its step and time left", one.GetProperty("step").GetInt32() == 3 && one.GetProperty("steps").GetInt32() == 7 && one.GetProperty("high").GetDouble() > one.GetProperty("low").GetDouble(), one.ToString());
+    Check("and nothing else", one.EnumerateObject().Select(p => p.Name).SequenceEqual(["name", "project", "state", "step", "steps", "doing", "low", "high", "used"]), one.ToString());
+    Check("nothing new: waits 10 minutes", await phone.Send(pageAt, secret, jobs.Read(Now.AddMinutes(5)), Now.AddMinutes(5), default) == null && await phone.Send(pageAt, secret, jobs.Read(Now.AddMinutes(10)), Now.AddMinutes(10), default) == "");
+    var other = With(("b.json", File("Racing Game", "Sound", "working", seven, [30, 20, 9], 1))).Read(Now); Check("a change goes out after 100 seconds, not before", await phone.Send(pageAt, secret, other, Now.AddMinutes(11), default) == null && await phone.Send(pageAt, secret, other, Now.AddMinutes(11.7), default) == "");
+    Check("at most 864 saves a day, under the free 1,000", 86400 / Phone.Soonest.TotalSeconds <= 1000); var had = got.Count; Check("any other address gets nothing", (await phone.Send("https://evil.com", secret, other, Now.AddHours(1), default))!.Contains("workers.dev") && got.Count == had);
+    code = HttpStatusCode.Conflict; Check("someone else's page says so", (await phone.Send(pageAt, secret, other, Now.AddHours(1), default))!.Contains("another copy")); code = 0; Check("offline says so, and it tries again", (await phone.Send(pageAt, secret, other, Now.AddHours(1), default)) == "Can't reach the page");
+    code = HttpStatusCode.OK; Check("turning it off deletes the list", await phone.Clear(pageAt, secret, default) == "" && got[^1].How == "DELETE" && phone.Sent == null); Check("it's off on a new PC", new Settings() is { Phone: false, PhonePage: "" });
+}
+
 Part("It can't change files outside its settings folder");
 var temp = Directory.CreateTempSubdirectory("pt").FullName; var store = new Store(Path.Combine(temp, "settings"));
 foreach (var name in new[] { "../x.json", "/tmp/x.json", "a/b.json", "x.txt", @"..\x.json" }) { var stopped = false; try { store.Save(name, new Settings()); } catch (InvalidOperationException) { stopped = true; } Check($"saving to {name} is blocked", stopped); }
@@ -202,6 +220,8 @@ Accuracy.Run(Check);
 Directory.Delete(temp, true);
 Console.WriteLine($"\n{good} passed, {bad} failed");
 return bad == 0 ? 0 : 1;
+
+sealed class PhoneHub(Func<HttpRequestMessage, HttpResponseMessage> answer) : HttpMessageHandler { protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage q, CancellationToken ct) { try { return Task.FromResult(answer(q)); } catch (HttpRequestException e) { return Task.FromException<HttpResponseMessage>(e); } } }
 
 sealed class FakeHub : HttpMessageHandler
 {

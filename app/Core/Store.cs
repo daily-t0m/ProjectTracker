@@ -73,6 +73,9 @@ public sealed class Settings
     public bool CheckUpdates { get; set; } = true;
     public bool WatchPc { get; set; } = true;
     public bool SaidTray { get; set; }
+    /// <summary>Sends the list of running jobs to the person's own phone page. Off unless they turn it on.</summary>
+    public bool Phone { get; set; }
+    public string PhonePage { get; set; } = "";
     public double? Left { get; set; }
     public double? Top { get; set; }
     public double Width { get; set; } = 1500;

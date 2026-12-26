@@ -1,0 +1,17 @@
+import page from "./worker.js"; import { createHash } from "node:crypto";
+const kept = new Map(), env = { LIST: { get: async k => kept.get(k) ?? null, put: async (k, v) => void kept.set(k, v), delete: async k => void kept.delete(k) } };
+const id = s => createHash("sha256").update(s).digest("hex"), mine = "a".repeat(43), other = "b".repeat(43), list = JSON.stringify({ at: "x", jobs: [] });
+const ask = async (method, path, secret, body) => { const r = await page.fetch(new Request("https://x.workers.dev" + path, { method, body, headers: secret ? { authorization: "Bearer " + secret } : {} }), env); return [r.status, await r.text()]; };
+let bad = 0; const check = (name, ok) => { if (!ok) bad++; console.log((ok ? "ok    " : "FAIL  ") + name); };
+check("nothing to see before the first send", (await ask("GET", "/j/" + id(mine)))[0] === 404);
+check("no secret: refused", (await ask("POST", "/j/" + id(mine), "", list))[0] === 403);
+check("the address isn't the secret", (await ask("POST", "/j/" + id(mine), id(mine), list))[0] === 403);
+check("the owner can send", (await ask("POST", "/j/" + id(mine), mine, list))[0] === 200);
+check("the widget reads the same list", (await ask("GET", "/j/" + id(mine)))[1] === list);
+check("another app can't use this page", (await ask("POST", "/j/" + id(other), other, list))[0] === 409);
+check("not a list: refused", (await ask("POST", "/j/" + id(mine), mine, "{oops"))[0] === 400 && (await ask("POST", "/j/" + id(mine), mine, "{}"))[0] === 400);
+check("too long: refused", (await ask("POST", "/j/" + id(mine), mine, JSON.stringify({ jobs: ["x".repeat(17000)] })))[0] === 413);
+check("other paths and ways are closed", (await ask("GET", "/"))[0] === 404 && (await ask("PUT", "/j/" + id(mine), mine, list))[0] === 405);
+check("turning off deletes the list", (await ask("DELETE", "/j/" + id(mine), mine))[0] === 200 && (await ask("GET", "/j/" + id(mine)))[0] === 404);
+check("and the owner can come back", (await ask("POST", "/j/" + id(mine), mine, list))[0] === 200);
+process.exit(bad ? 1 : 0);

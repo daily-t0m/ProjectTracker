@@ -30,6 +30,8 @@ public sealed record JobRow
     public string LastUpdate { get; init; } = "";
     public double? Used { get; init; }
     public double? MidMinutes { get; init; }
+    public double? LowMinutes { get; init; }
+    public double? HighMinutes { get; init; }
     public double Progress { get; init; }
     public int QuietMinutes { get; init; }
     public string? Link { get; init; }
@@ -363,7 +365,7 @@ public sealed class Engine
             Line = status switch { JobStatus.Quiet => silent, JobStatus.NeedsYou or JobStatus.Stuck => j.Note, JobStatus.Done => rec.FirstLow != null ? "First estimate was " + Say.Lower(First(rec)) : j.Note, _ => late.Length > 0 ? late : j.Note },
             Left = left, LeftHint = hint, Finish = finish, Running = Say.Span(((ended ?? now) - j.Started).TotalMinutes), Late = late,
             FirstEstimate = rec.FirstLow == null ? "" : First(rec), LastUpdate = j.Source == JobSource.ByHand ? "" : Say.When(j.Updated, now),
-            Used = status == JobStatus.Quiet ? null : ended != null ? 1 : whole, MidMinutes = status == JobStatus.Working ? est?.Mid : null,
+            Used = status == JobStatus.Quiet ? null : ended != null ? 1 : whole, MidMinutes = status == JobStatus.Working ? est?.Mid : null, LowMinutes = status == JobStatus.Working ? est?.Low : null, HighMinutes = status == JobStatus.Working ? est?.High : null,
             Progress = ended != null ? 1 : n > 0 ? (j.CurrentStep - 1 + part) / n : whole ?? 0, QuietMinutes = quiet,
             Link = BranchLink(j), Folder = j.Folder, Segments = segments, Steps = steps,
         };
@@ -386,7 +388,7 @@ public sealed class Engine
             LeftHint = status == JobStatus.Done ? Say.Lower(Say.Ended(w.Finished!.Value, now)) : status == JobStatus.Quiet ? "no new frames" : est == null ? "not enough to estimate yet" : Say.Lower(Say.Around(now, est.Mid)),
             EndedAt = w.Finished, Finish = status == JobStatus.Done ? Say.Ended(w.Finished!.Value, now) : status == JobStatus.Quiet ? "Last frame " + Say.When(last, now) : est == null ? "Not enough to estimate yet" : Say.Around(now, est.Mid),
             Running = Say.Span(used), Late = late, FirstEstimate = rec.FirstLow == null ? "" : First(rec), LastUpdate = scan?.Last is { } l ? Say.When(l, now) : "",
-            Used = status == JobStatus.Done ? 1 : status == JobStatus.Quiet || est == null ? null : used / Math.Max(.1, used + est.Mid), MidMinutes = status == JobStatus.Working ? est?.Mid : null,
+            Used = status == JobStatus.Done ? 1 : status == JobStatus.Quiet || est == null ? null : used / Math.Max(.1, used + est.Mid), MidMinutes = status == JobStatus.Working ? est?.Mid : null, LowMinutes = status == JobStatus.Working ? est?.Low : null, HighMinutes = status == JobStatus.Working ? est?.High : null,
             Progress = part, QuietMinutes = quiet, Folder = w.Folder, Segments = [new(part, w.Finished == null)],
         };
     }

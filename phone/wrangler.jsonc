@@ -1,0 +1,7 @@
+{
+  "name": "project-tracker-phone",
+  "main": "worker.js",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": true,
+  "kv_namespaces": [{ "binding": "LIST", "id": "PUT-YOUR-KV-ID-HERE" }]
+}
