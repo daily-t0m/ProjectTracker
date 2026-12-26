@@ -256,7 +256,7 @@ public sealed class LocalWatcher(string workFolder)
         {
             if (w.Changed is not { } changed || (now - changed).TotalMinutes > FolderQuiet || changed > now.AddMinutes(5)) { busy.Remove(w.Name); continue; }
             if (!busy.TryGetValue(w.Name, out var seen)) seen = (changed < now ? changed : now, false); if ((changed - seen.First).TotalSeconds >= 30) seen.Again = true; busy[w.Name] = seen; if (!seen.Again || explained.Contains(w.Name)) continue; var since = seen.First;
-            jobs.Add(new() { Key = "cw:" + w.Name, Source = JobSource.Pc, Project = w.Name, Name = "Files changing", Kind = "folder", Helper = !w.Repo, Chat = $"{workFolder}\\{w.Name}", Doing = "Last change " + Say.Ago(changed, now), Note = string.IsNullOrEmpty(w.StatusText) ? w.NewestFile : w.StatusText, Started = since, Updated = now, Folder = $"{workFolder}\\{w.Name}" });
+            jobs.Add(new() { Key = "cw:" + w.Name, Source = JobSource.Pc, Project = w.Name, Name = "Files changing", Kind = "folder", Helper = !w.Repo, Changed = changed, Chat = $"{workFolder}\\{w.Name}", Doing = "Last change " + Say.Ago(changed, now), Note = string.IsNullOrEmpty(w.StatusText) ? w.NewestFile : w.StatusText, Started = since, Updated = now, Folder = $"{workFolder}\\{w.Name}" });
         }
         Jobs = jobs; Renders = renders; return ended;
     }

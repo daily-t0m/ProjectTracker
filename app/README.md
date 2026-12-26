@@ -55,7 +55,7 @@ The CPU temperature uses [LibreHardwareMonitor](https://github.com/LibreHardware
 
 ## Estimates
 
-Time left comes from the pace of the finished steps, the chat's own estimate, and how long similar past jobs took. Each counts for as much as it can be trusted, and the range gets wider when they disagree. Time spent waiting for you or stuck is left out. A job's first estimate is the first one this app saw, so jobs that finished before you installed it show "Not recorded".
+Time left comes from the pace of the finished steps, the chat's own estimate, and how long similar past jobs took. Each counts for as much as it can be trusted, and a recent guess from the chat leads. The longest time shown is at most about 3 times the shortest. In tests on made-up jobs, the real time lands inside the range about 7 times in 10. Time spent waiting for you or stuck is left out. A job's first estimate is the first one this app saw, so jobs that finished before you installed it show "Not recorded".
 
 ## Code
 

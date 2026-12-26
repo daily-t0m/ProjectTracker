@@ -162,7 +162,9 @@ public sealed class Engine
         // While a job is reporting, its tool and test folders aren't jobs of their own. The PC jobs page still lists them.
         var reporting = others.Any(o => o.Source != JobSource.ByHand && !o.Ended && (o.State != "working" || (now - o.Updated).TotalMinutes < Settings.QuietMinutes));
         var busy = others.Concat(pcJobs.Where(j => !j.Key.StartsWith("cw:"))).Where(j => !j.Ended).Select(j => j.Project).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        return pcJobs.Where(j => !(reporting && j.Helper)).Where(j => j.Key.StartsWith("cw:") ? !busy.Contains(j.Project)
+        // Files a job wrote just before it ended aren't new work.
+        bool Leftover(Job j) => j.Changed is { } at && others.Any(o => o.Source != JobSource.ByHand && o.Ended && o.Finished is { } end && at <= end.AddMinutes(3) && j.Started <= end && (j.Helper || o.Project.Equals(j.Project, StringComparison.OrdinalIgnoreCase)));
+        return pcJobs.Where(j => !(reporting && j.Helper) && !Leftover(j)).Where(j => j.Key.StartsWith("cw:") ? !busy.Contains(j.Project)
             : !j.Key.StartsWith("cc:") || !others.Any(o => o.Key.StartsWith("file:") && !o.Ended && o.Updated >= j.Started && o.Project.Equals(j.Project, StringComparison.OrdinalIgnoreCase))).ToList();
     }
 

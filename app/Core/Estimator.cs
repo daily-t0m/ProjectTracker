@@ -8,26 +8,27 @@ public sealed record PastJob(string Key, string Project, string Name, string Kin
 
 /// <summary>
 /// Works out the time left from up to three views: the pace of the finished steps, the chat's own
-/// estimate, and how long similar past jobs took. Each view counts for as much as it can be trusted,
-/// and the range gets wider when they disagree.
+/// estimate, and how long similar past jobs took. Each view counts for as much as it can be trusted.
+/// The range gets a little wider when they disagree, but stays narrow enough to be useful.
 /// </summary>
 public static class Estimator
 {
-    const double Reach = 1.15;
+    const double Reach = 1.15, Widest = .5;   // high is at most about 3 times low
 
     public static Estimate? For(Job job, IReadOnlyList<PastJob> past, double chatBias, DateTimeOffset now)
     {
         if (job.Ended) return null;
         var views = new List<(double Mid, double Spread)>();
         if (Pace(job, now) is { } p) views.Add(p);
-        if (Chat(job, chatBias, now) is { } c) views.Add(c);
-        if (Past(job, past, now) is { } h) views.Add(h);
+        // The chat knows what is left to do, so a recent guess of its own leads and the other views only nudge it.
+        var chat = Chat(job, chatBias, now); if (chat is { } c) views = [.. views.Select(v => (v.Mid, v.Spread * 1.6)), c];
+        if (Past(job, past, now) is { } h) views.Add(chat == null ? h : (h.Mid, h.Spread * 1.6));
         if (views.Count == 0) return null;
 
         var weight = views.Sum(v => 1 / (v.Spread * v.Spread));
         var log = views.Sum(v => Math.Log(Math.Max(.5, v.Mid)) / (v.Spread * v.Spread)) / weight;
         var apart = views.Sum(v => Math.Pow(Math.Log(Math.Max(.5, v.Mid)) - log, 2) / (v.Spread * v.Spread)) / weight;
-        var spread = Math.Clamp(Math.Sqrt(1 / weight + apart), .18, .95);
+        var spread = Math.Clamp(Math.Sqrt(1 / weight + .5 * apart), .18, Widest);
         var mid = Math.Exp(log);
         return new(mid * Math.Exp(-Reach * spread), mid * Math.Exp(Reach * spread), mid);
     }
@@ -51,10 +52,22 @@ public static class Estimator
         return last < job.Started ? job.Started : last;
     }
 
+    /// <summary>Steps saved at the same moment come out as one long step and some of zero minutes. Each gets an equal share.</summary>
+    static List<double> Shared(IReadOnlyList<double?> took)
+    {
+        var d = took.Where(x => x != null).Select(x => x!.Value).ToList();
+        for (var i = 0; i < d.Count;)
+        {
+            var end = i + 1; while (end < d.Count && d[end] < .05) end++;
+            var each = d.GetRange(i, end - i).Sum() / (end - i); for (; i < end; i++) d[i] = each;
+        }
+        return d;
+    }
+
     /// <summary>Expected minutes for one step and left in the current one, or null with nothing to go on.</summary>
     static (double Mid, double Spread)? Pace(Job job, DateTimeOffset now)
     {
-        var d = StepMinutes(job).Where(x => x != null).Select(x => x!.Value).ToList();
+        var d = Shared(StepMinutes(job));
         if (d.Count == 0 || d.Sum() < .5) return null;
         var left = Math.Max(1, job.Steps.Count - job.Steps.Count(s => s.Finished != null));
         var mean = d.Average();
@@ -72,7 +85,7 @@ public static class Estimator
         lo = Math.Max(1, lo); hi = Math.Max(lo, hi);
         var said = (lo + hi) / 2 * bias;
         var since = job.ActiveMinutes(job.Updated, now);
-        var spread = Math.Max(.3, Math.Log(hi / lo) / 2) + .35 * Math.Min(1.5, since / said);
+        var spread = Math.Max(.25, Math.Log(hi / lo) / (2 * Reach)) + .35 * Math.Min(1.5, since / said);
         return (LeftOf(said, since), Math.Min(1.1, spread));
     }
 

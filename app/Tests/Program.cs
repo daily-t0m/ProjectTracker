@@ -112,6 +112,9 @@ Put("7", File("Racing Game", "Map", "done", seven, [30, 1, 1, 1, 1, 1, 1], 0, qu
 Part("GitHub, with a stand-in that can fail");
 var hub = new FakeHub(); string? key = null; var reader = new GitHubReader(() => key, hub); var cache = new Cache();
 Check("a chat name that repeats the title is left out", Say.ChatLine("Project Tracker app", "Project Tracker", "Adding CPU temps", false) == "" && Say.ChatLine("", "A", "B", true) == ""); Check("one that says more is kept", Say.ChatLine("Weekend ideas", "Garden App", "Login page", true) == "Chat: Weekend ideas" && Say.ChatLine("On this PC", "Garden App", "Files", false) == "On this PC");
+// A real shape: three steps saved together, a wide pace, and the chat's own guess of 70 to 180 minutes.
+var wide = new Job { Key = "x", Project = "Game", Name = "Sound", Kind = "build", State = "working", Started = Samples.Now.AddMinutes(-121), Updated = Samples.Now.AddMinutes(-7), CurrentStep = 8, LeftLow = 70, LeftHigh = 180, Steps = new double?[] { -97, -81, -81, -81, -38, -7, -7, null }.Select(m => new JobStep("Step", m is { } x ? Samples.Now.AddMinutes(x) : null)).ToList() };
+var close = Estimator.For(wide, [], 1, Samples.Now)!; Check("steps saved together don't blow up the range", close.High / close.Low < 3.3 && close.Low > 45 && close.High < 190, Say.Range(close.Low, close.High));
 foreach (var (typed, want) in new[] { ("me/garden", "me/garden"), (" https://github.com/me/garden.git ", "me/garden"), ("github.com/me/garden/", "me/garden"), ("garden", ""), ("me/a/b", ""), ("me/../x", ""), ("me/ga rden", "") }) { var got = GitHubReader.RepoName(typed); Check($"repo name \"{typed}\"", (got is { } g ? $"{g.Owner}/{g.Repo}" : "") == want, got); }
 async Task<LinkState> Poll() => (await reader.Check(cache, "your-name", "ProjectTracker", Now)).State;
 Check("no key yet", (await Poll()).Link == Link.NoKey && hub.Calls == 0);

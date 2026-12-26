@@ -1,1 +1,1 @@
-Tool and test folders no longer show up as separate jobs while a real job is reporting. The PC jobs page still lists them.
+Time ranges are much tighter: the longest guess is now at most about 3 times the shortest. A chat's own recent guess counts for more, and steps saved together no longer throw it off. Folders a finished job just used no longer pop up as new work.

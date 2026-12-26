@@ -1,7 +1,7 @@
 <Project>
   <PropertyGroup>
     <NuGetAudit>false</NuGetAudit>
-    <Version>1.5.4</Version>
+    <Version>1.5.5</Version>
     <Company>daily-t0m</Company>
     <Product>Project Tracker</Product>
     <LangVersion>latest</LangVersion>
