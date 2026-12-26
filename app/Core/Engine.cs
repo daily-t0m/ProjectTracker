@@ -207,14 +207,15 @@ public sealed class Engine
             {
                 var rec = Rec(j.Key);
                 var here = rec.FinishedHere is { } f && !j.Ended && j.Updated <= f ? rec.FinishedHere : null;
-                var ended = j.Finished ?? here;
+                var next = here == null ? MovedOn(j, jobs) : null;
+                var ended = j.Finished ?? here ?? next?.Started;
                 var est = ended == null ? Estimator.For(j, past, j.Source == JobSource.ByHand ? 1 : bias, now) : null;
                 changed |= Remember(j, rec, est, now);
                 if (rec.Hidden && ended == null) { hidden++; continue; }
                 if (ended is { } end)
                 {
-                    var row = Past(j, rec, end, here != null, now); all.Add(row);
-                    if (rec.Hidden || rec.Archived >= end || earlier.Contains(j.Key) || j.State == "stopped" || (now - end).TotalMinutes > DoneStaysMinutes) { history.Add(row); continue; }
+                    var row = Past(j, rec, end, here != null, now, next?.Name); all.Add(row);
+                    if (rec.Hidden || rec.Archived >= end || earlier.Contains(j.Key) || j.State == "stopped" || next != null || (now - end).TotalMinutes > DoneStaysMinutes) { history.Add(row); continue; }
                 }
                 rows.Add(Row(j, rec, est, ended, now));
             }
@@ -296,11 +297,16 @@ public sealed class Engine
     static string Compare(JobRecord r, double real) => r.FirstLow is not { } a || r.FirstHigh is not { } b ? ""
         : real > b + 1 ? $"{Say.Span(real - b)} over" : real < a - 1 ? $"{Say.Span(a - real)} under" : "Within the estimate";
 
-    static PastRow Past(Job j, JobRecord rec, DateTimeOffset end, bool here, DateTimeOffset now)
+    /// <summary>A job still waiting for an answer when its own chat has since started a newer one: the wait is over. If the old job reports again, it comes back.</summary>
+    static Job? MovedOn(Job j, List<Job> jobs) => j.State is not ("needs_me" or "stuck") || j.Chat.Length == 0 || !Reported(j) ? null
+        : jobs.Where(o => o.Key != j.Key && Reported(o) && o.Started > j.Updated && o.Project.Equals(j.Project, StringComparison.OrdinalIgnoreCase) && o.Chat.Equals(j.Chat, StringComparison.OrdinalIgnoreCase)).MinBy(o => o.Started);
+    static bool Reported(Job j) => j.Key.StartsWith("gh:") || j.Key.StartsWith("file:");
+
+    static PastRow Past(Job j, JobRecord rec, DateTimeOffset end, bool here, DateTimeOffset now, string? next)
     {
-        var real = j.ActiveMinutes(j.Started, end); var stopped = j.State == "stopped";
+        var real = j.ActiveMinutes(j.Started, end); var stopped = j.State == "stopped" || next != null;
         return new(j.Key, stopped, j.Project, j.Name, Say.When(end, now), First(rec), Say.Span(real),
-            stopped ? j.Steps.Count > 0 ? $"Stopped at step {j.CurrentStep} of {j.Steps.Count}" : "Stopped" : here ? "Marked finished by you" : Compare(rec, real), end);
+            next != null ? $"Moved on to {next}" : stopped ? j.Steps.Count > 0 ? $"Stopped at step {j.CurrentStep} of {j.Steps.Count}" : "Stopped" : here ? "Marked finished by you" : Compare(rec, real), end);
     }
 
     JobRow Row(Job j, JobRecord rec, Estimate? est, DateTimeOffset? ended, DateTimeOffset now)

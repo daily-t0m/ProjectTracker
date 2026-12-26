@@ -1,1 +1,1 @@
-Claude usage is easier to turn on: copy one command from Settings, paste it into PowerShell, done. It counts everything on your Claude account, not only Claude Code. Times over an hour now show in hours.
+A job no longer stays on "Needs you" after its chat has moved on to a newer job. The old one goes to History, and comes back if it reports again.

@@ -76,6 +76,15 @@ Check("a range is never backwards or empty", ranges);
 Check("never says it finished in the past", Say.Around(Now.AddMinutes(1), .5) == "Any minute now" && Say.Around(Now, 10) == "Around 1:55 AM", Say.Around(Now.AddMinutes(1), .5) + Say.Around(Now, 10));
 Check("the day is named when it isn't today", Say.Around(Now, 60 * 30).Contains("Sat"), Say.Around(Now, 60 * 30));
 
+Part("A question the chat has moved on from");
+string Same(string job, string state, double here, double wait, string chat = "Main chat") => File("Racing Game", job, state, seven, [30], here, wait: wait).Replace("Racing Game " + job, chat);
+var moved = With(("old.json", Same("Audio", "needs_me", 5, 60)), ("new.json", Same("Audio fix", "working", 5, 0)));
+Check("the newer job shows alone", moved.Read(Now).Jobs is [{ Name: "Audio fix", Status: JobStatus.Working }]);
+Check("the old one is in history, not called finished", moved.Read(Now).Past.Single() is { Name: "Audio", Compared: "Moved on to Audio fix" });
+moved.Cache.Files["old.json"] = new() { Sha = "again", Text = Same("Audio", "needs_me", 5, 2) }; Check("it comes back when it asks again", moved.Read(Now).Jobs.Any(j => j.Name == "Audio" && j.Status == JobStatus.NeedsYou));
+Check("another chat's new job doesn't clear it", With(("old.json", Same("Audio", "needs_me", 5, 60)), ("new.json", Same("Map", "working", 5, 0, "Other chat"))).Read(Now).Jobs.Any(j => j.Status == JobStatus.NeedsYou));
+Check("a job started before the question doesn't clear it", With(("old.json", Same("Audio", "needs_me", 5, 10)), ("new.json", Same("Map", "working", 40, 0))).Read(Now).Jobs.Any(j => j.Status == JobStatus.NeedsYou));
+
 Part("Buttons that stay on this PC");
 var many = With(("a.json", File("Racing Game", "Map", "working", seven, [30], 5, left: (60, 90))), ("b.json", File("Sales Report", "Map", "needs_me", seven, [30], 5, wait: 3)));
 Check("jobs that need you come first", many.Read(Now).Jobs[0].Status == JobStatus.NeedsYou);
