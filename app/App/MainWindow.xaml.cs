@@ -152,7 +152,7 @@ public partial class MainWindow : Window
 
     void DrawUsage(DateTimeOffset now)
     {
-        var u = tracker.Examples ? null : tracker.Usage; UsageLine.Visibility = u == null ? Visibility.Collapsed : Visibility.Visible; UsageLine.Inlines.Clear(); if (u == null) return;
+        var u = tracker.Examples ? null : tracker.Usage; UsageLine.Visibility = u == null ? Visibility.Collapsed : Visibility.Visible; UsageLine.Inlines.Clear(); if (u == null) return; UsageLine.Margin = new(Clock.Visibility == Visibility.Visible ? 10 : 0, Counts.Children.Count > 0 ? 5 : 0, 0, 0);
         void Put(string name, UsageWindow? w)
         {
             if (w == null) return; if (UsageLine.Inlines.Count > 0) UsageLine.Inlines.Add(new Run("      ")); var (percent, after) = Usage.Say(w, now); UsageLine.Inlines.Add(new Run(name + " "));
