@@ -9,6 +9,6 @@
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="Setup/usage-status.ps1" LogicalName="usage-status.ps1" />
-    <EmbeddedResource Include="Setup/usage-setup.txt" LogicalName="usage-setup.txt" />
+    <EmbeddedResource Include="Setup/usage-setup.ps1" LogicalName="usage-setup.ps1" />
   </ItemGroup>
 </Project>

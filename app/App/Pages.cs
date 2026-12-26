@@ -189,8 +189,9 @@ public sealed class SettingsPage : Page
         Head("This PC");
         Add(Tick("Show work on this PC by itself", "Claude Code sessions, background renders, and project folders that keep changing. Reads only, and needs no GitHub.", S.WatchPc, v => { S.WatchPc = v; w.ApplySettings(); }), 0, 12);
         Head("Claude usage"); Add(use, 0, 8);
-        Add(Words("Shows how much of your 5-hour and weekly limits is used, at the top of the window. Claude Code saves the numbers to your project folder after each reply. It costs no usage, and the app never signs in to Claude.", 13.5, Theme.Muted), 0, 10);
-        Add(Press("Copy setup text", () => { try { System.Windows.Clipboard.SetText(Usage.SetupText(S.WorkFolder)); useNews = "Copied. Paste it into Claude Code once."; } catch (System.Runtime.InteropServices.ExternalException) { useNews = "Windows couldn't copy it. Try again."; } Refresh(); }));
+        Add(Words("Shows how much of your Claude 5-hour and weekly limits is used, at the top of the window. It counts everything on your account: the website, the apps and Claude Code. The numbers come from Claude Code, so they refresh when it replies. It costs no usage, and the app never signs in to Claude.", 13.5, Theme.Muted), 0, 6);
+        Add(Words("To turn it on, copy the command and paste it into PowerShell once. Use the Windows account where you use Claude Code. It needs no administrator rights.", 13.5, Theme.Muted), 0, 10);
+        Add(Press("Copy PowerShell command", () => { try { System.Windows.Clipboard.SetText(Usage.SetupCommand(S.WorkFolder)); useNews = "Copied. Paste it into PowerShell and press Enter."; } catch (System.Runtime.InteropServices.ExternalException) { useNews = "Windows couldn't copy it. Try again."; } Refresh(); }));
         Head("CPU temperature"); Add(heat, 0, 8);
         Add(Words("Turning it on adds a small background reader and the PawnIO driver, which comes from its maker. Windows asks for administrator approval once. Turning it off removes both.", 13.5, Theme.Muted), 0, 6);
         Add(Words("Leave it off if you play online games. Some anti-cheat blocks this driver: FACEIT won't start while it's installed. Others could treat it the same way.", 13.5, Theme.Need), 0, 10);

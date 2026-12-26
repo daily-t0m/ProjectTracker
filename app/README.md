@@ -55,7 +55,7 @@ The CPU temperature uses [LibreHardwareMonitor](https://github.com/LibreHardware
 
 ## Claude usage
 
-**Settings > Claude usage > Copy setup text** gives a text to paste into Claude Code once. It adds a [status line](https://code.claude.com/docs/en/statusline) script that saves the 5-hour and weekly percentages to `claude-usage.json` in the project folder. The app only reads that file. It needs a Pro, Max or Ultra plan, and refreshes when Claude Code gets a reply.
+**Settings > Claude usage > Copy PowerShell command** gives a command to paste into PowerShell once, in the Windows account where you use Claude Code. The numbers count everything on the account: the website, the apps and Claude Code. The command adds a [status line](https://code.claude.com/docs/en/statusline) script that saves the 5-hour and weekly percentages to `claude-usage.json` in the project folder. The app only reads that file. It needs a Pro, Max or Ultra plan, and refreshes when Claude Code gets a reply.
 
 ## Estimates
 

@@ -1,1 +1,1 @@
-New: see how much of your Claude 5-hour and weekly limits is used, next to the clock. To turn it on, open Settings, click Copy setup text under Claude usage, and paste it into Claude Code once. It costs no usage.
+Claude usage is easier to turn on: copy one command from Settings, paste it into PowerShell, done. It counts everything on your Claude account, not only Claude Code. Times over an hour now show in hours.

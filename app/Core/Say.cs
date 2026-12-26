@@ -31,7 +31,7 @@ public static class Say
     public static string Range(double low, double high)
     {
         if (high <= 5) return "Under 5 min";
-        if (high <= 115)
+        if (high <= 60)
         {
             var step = 5;
             var a = (int)(Math.Floor(low / step) * step);
@@ -43,7 +43,7 @@ public static class Say
         if (high < 48 * 60)
         {
             double half(double x) => Math.Round(x / 60 * 2) / 2;
-            double a = half(low), b = half(high);
+            double a = low < 55 ? .5 : half(low), b = high < 120 ? Math.Max(1, Math.Ceiling((high - 5) / 30) / 2) : half(high);
             if (b >= 5) { a = a >= 3 ? Math.Round(a, MidpointRounding.AwayFromZero) : a; b = Math.Round(b, MidpointRounding.AwayFromZero); }
             if (a < 1) return $"{Math.Max(5, (int)(Math.Round(low / 5) * 5))} min to {N(Math.Max(b, 1))} h";
             if (b <= a) b = a + (b >= 5 ? 1 : .5);

@@ -36,6 +36,18 @@ Claude Code sessions, Blender renders and changing project folders show up by th
 GitHub is only for chats that can't save to your PC. It needs a repo of your own and a read-only key, which Windows keeps in Credential Manager. You can change all of this later in Settings.
 
 
+CLAUDE USAGE, OPTIONAL
+
+The app can show how much of your Claude 5-hour and weekly limits is used, next to the clock. It counts everything on your account: the website, the apps and Claude Code. You need Claude Code and a Pro, Max or Ultra plan.
+
+1. In the app, open Settings and click Copy PowerShell command under Claude usage.
+2. Open PowerShell from the Start menu, in the Windows account where you use Claude Code.
+3. Paste the command and press Enter. It should end with DONE. If it says STOPPED, it tells you why.
+4. The numbers appear after Claude Code's next reply, and refresh each time it replies. If you haven't used Claude Code for a while, the app shows how old they are.
+
+To remove it, take the "statusLine" line out of settings.json in your user folder's .claude folder.
+
+
 UPDATES
 
 The app checks for a new version once a day and shows an Update now button. You don't need a key, a GitHub account or this zip again. Your settings and history are kept. If a new version can't start, the one you had is put back.

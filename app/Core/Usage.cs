@@ -42,11 +42,12 @@ public sealed record Usage(UsageWindow? FiveHour, UsageWindow? Weekly, DateTimeO
         return days <= 0 ? clock : days == 1 ? "tomorrow " + clock : days < 7 ? a.ToString("dddd ", System.Globalization.CultureInfo.GetCultureInfo("en-US")) + clock : a.ToString("MMM d, ", System.Globalization.CultureInfo.GetCultureInfo("en-US")) + clock;
     }
 
-    /// <summary>The text to paste into Claude Code once, with this person's own folder filled in.</summary>
-    public static string SetupText(string folder)
+    /// <summary>The command to paste into PowerShell once, with this person's own folder filled in.</summary>
+    public static string SetupCommand(string folder)
     {
         static string Part(string name) { using var s = typeof(Usage).Assembly.GetManifestResourceStream(name)!; using var r = new StreamReader(s); return r.ReadToEnd().Replace("\r", ""); }
-        var file = Path.Combine(folder, FileName); var script = Part("usage-status.ps1").TrimEnd().Replace("__FILE__", file.Replace("'", "''"));
-        return Part("usage-setup.txt").Replace("__FILE__", file).Replace("__SCRIPT__", script).Replace("\n", "\r\n");
+        static string Quoted(string s) => s.Replace("'", "''");
+        var script = Part("usage-status.ps1").TrimEnd().Replace("__FILE__", Quoted(folder.TrimEnd('\\') + "\\" + FileName));
+        return Part("usage-setup.ps1").Replace("__FOLDER__", Quoted(folder)).Replace("__SCRIPT__", script).Replace("\n", "\r\n");
     }
 }
