@@ -38,6 +38,9 @@ jobs:
         if: always()
         shell: pwsh
         run: ./app/WindowsCheck/run-finished.ps1
+      - name: Claude usage script
+        shell: pwsh
+        run: ./app/WindowsCheck/usage.ps1
       - name: Turn the CPU temperature on and off
         shell: pwsh
         run: ./app/WindowsCheck/cpu-reader.ps1
@@ -100,7 +103,10 @@ jobs:
         shell: pwsh
         env: { GH_TOKEN: '', GITHUB_TOKEN: '' }
         run: |
-          Start-Sleep 10; $t = $env:RUNNER_TEMP; $bad = 0; function Check($what, $ok) { if ($ok) { "  ok    $what" } else { "  FAIL  $what"; $script:bad++ } }
+          # GitHub can keep naming the previous version as the newest one for a few minutes.
+          $v = 'v' + ([xml](Get-Content app/Directory.Build.props)).SelectSingleNode('//Version').InnerText
+          foreach ($i in 1..20) { Start-Sleep 15; try { if ((Invoke-RestMethod "https://api.github.com/repos/${{ github.repository }}/releases/latest").tag_name -eq $v) { break } } catch { } }
+          $t = $env:RUNNER_TEMP; $bad = 0; function Check($what, $ok) { if ($ok) { "  ok    $what" } else { "  FAIL  $what"; $script:bad++ } }
           curl.exe -sSfL -o "$t\pt.zip" "https://github.com/${{ github.repository }}/releases/latest/download/ProjectTracker.zip"; Check 'the zip downloads without signing in' ($LASTEXITCODE -eq 0)
           Expand-Archive "$t\pt.zip" "$t\zip"; $names = (Get-ChildItem "$t\zip" | Sort-Object Name | Select-Object -Expand Name) -join ', '; Check "it holds: $names" ($names -eq 'ProjectTracker-Setup.exe, PROMPT-CHAT.txt, README.txt')
           Check 'its installer is the one that was checked' ((Get-FileHash "$t\zip\ProjectTracker-Setup.exe").Hash -eq (Get-FileHash setup/ProjectTracker-Setup.exe).Hash)

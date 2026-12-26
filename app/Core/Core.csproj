@@ -7,4 +7,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <InvariantGlobalization>false</InvariantGlobalization>
   </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Setup/usage-status.ps1" LogicalName="usage-status.ps1" />
+    <EmbeddedResource Include="Setup/usage-setup.txt" LogicalName="usage-setup.txt" />
+  </ItemGroup>
 </Project>

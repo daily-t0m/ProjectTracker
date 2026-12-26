@@ -116,7 +116,7 @@ public partial class MainWindow : Window
         Empty.Visibility = snap.Jobs.Count == 0 && page == null ? Visibility.Visible : Visibility.Collapsed;
         Empty.Text = tracker.HasKey && !tracker.Examples && tracker.Link.Link is not (Core.Link.Ok or Core.Link.Checking) ? tracker.Real.Cache.LastGood == null ? "No jobs have been read yet." : "No jobs were running at the last check." : tracker.HasKey || tracker.Examples ? "Nothing is running. Claude Code, renders and changing project folders on this PC show up by themselves. Chats in the Claude app show up when they report." : "Nothing is running. Claude Code, renders and changing project folders on this PC show up by themselves. Chats in the Claude app show up when they report.";
 
-        DrawCounts(snap); DrawBanner(now, snap); DrawFoot(now);
+        DrawCounts(snap); DrawUsage(now); DrawBanner(now, snap); DrawFoot(now);
         PageBox.Visibility = page != null ? Visibility.Visible : Visibility.Collapsed; page?.Refresh(); SetMotion();
     }
 
@@ -150,6 +150,17 @@ public partial class MainWindow : Window
     void SizeWords() { var k = Math.Clamp((BigRing.ActualWidth > 0 ? BigRing.ActualWidth : 372) / 372, .5, 1); var n = DLeft.Text.Length; DLeft.FontSize = (n > 14 ? 31 : n > 9 ? 38 : 54) * k; DHint.FontSize = Math.Max(12.5, 15 * k); DWord.FontSize = Math.Max(13, 16 * k); }
     static void Two(TextBlock t, string soft, string strong) { t.Inlines.Clear(); t.Inlines.Add(new Run(soft) { Foreground = Theme.Muted }); t.Inlines.Add(new Run(strong) { FontWeight = FontWeights.Medium }); }
 
+    void DrawUsage(DateTimeOffset now)
+    {
+        var u = tracker.Examples ? null : tracker.Usage; UsageLine.Visibility = u == null ? Visibility.Collapsed : Visibility.Visible; UsageLine.Inlines.Clear(); if (u == null) return;
+        void Put(string name, UsageWindow? w)
+        {
+            if (w == null) return; if (UsageLine.Inlines.Count > 0) UsageLine.Inlines.Add(new Run("      ")); var (percent, after) = Usage.Say(w, now); UsageLine.Inlines.Add(new Run(name + " "));
+            if (percent.Length > 0) UsageLine.Inlines.Add(new Run(percent + " ") { Foreground = w.Used >= 95 ? Theme.Stuck : w.Used >= 80 ? Theme.Need : Theme.Text, FontWeight = FontWeights.Medium }); UsageLine.Inlines.Add(new Run(after));
+        }
+        Put("Claude 5-hour", u.FiveHour); Put(u.FiveHour == null ? "Claude weekly" : "Weekly", u.Weekly); if (u.Age(now) is { Length: > 0 } age) UsageLine.Inlines.Add(new Run("      " + age));
+        UsageLine.ToolTip = "From Claude Code. It refreshes whenever Claude Code gets a reply.";
+    }
     void DrawCounts(Snapshot snap)
     {
         Counts.Children.Clear();

@@ -53,6 +53,10 @@ A finished job stays in the main list as Done for a week, then moves to History.
 
 The CPU temperature uses [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) 0.9.6, unchanged, under the Mozilla Public License 2.0.
 
+## Claude usage
+
+**Settings > Claude usage > Copy setup text** gives a text to paste into Claude Code once. It adds a [status line](https://code.claude.com/docs/en/statusline) script that saves the 5-hour and weekly percentages to `claude-usage.json` in the project folder. The app only reads that file. It needs a Pro, Max or Ultra plan, and refreshes when Claude Code gets a reply.
+
 ## Estimates
 
 Time left comes from the pace of the finished steps, the chat's own estimate, and how long similar past jobs took. Each counts for as much as it can be trusted, and a recent guess from the chat leads. The longest time shown is at most about 3 times the shortest. In tests on made-up jobs, the real time lands inside the range about 7 times in 10. Time spent waiting for you or stuck is left out. A job's first estimate is the first one this app saw, so jobs that finished before you installed it show "Not recorded".

@@ -1,1 +1,1 @@
-Time ranges are much tighter: the longest guess is now at most about 3 times the shortest. A chat's own recent guess counts for more, and steps saved together no longer throw it off. Folders a finished job just used no longer pop up as new work.
+New: see how much of your Claude 5-hour and weekly limits is used, next to the clock. To turn it on, open Settings, click Copy setup text under Claude usage, and paste it into Claude Code once. It costs no usage.

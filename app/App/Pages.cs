@@ -170,7 +170,7 @@ public sealed class SetupPage : Page
 
 public sealed class SettingsPage : Page
 {
-    readonly PasswordBox key = new() { Width = 420, HorizontalAlignment = HorizontalAlignment.Left }; readonly TextBlock state = Words("", 15), wrong = Words("", 14, Theme.Stuck), quiet = Words("", 15), update = Words("", 15), heat = Words("", 15); readonly Button updateNow, remove, heatOn, heatOff, hidden, examples; readonly Button save;
+    readonly PasswordBox key = new() { Width = 420, HorizontalAlignment = HorizontalAlignment.Left }; readonly TextBlock state = Words("", 15), wrong = Words("", 14, Theme.Stuck), quiet = Words("", 15), update = Words("", 15), heat = Words("", 15), use = Words("", 15); readonly Button updateNow, remove, heatOn, heatOff, hidden, examples; readonly Button save;
     public const string KeyPage = "https://github.com/settings/personal-access-tokens/new"; readonly WhereBox where;
     Settings S => Tracker.Real.Settings;
     public SettingsPage(MainWindow w, Tracker t) : base(w, t, "Settings")
@@ -188,6 +188,9 @@ public sealed class SettingsPage : Page
         Add(Tick("Movement", "Also stops when Windows animation effects are off.", S.Movement, v => { S.Movement = v; w.ApplySettings(); }), 0, 12);
         Head("This PC");
         Add(Tick("Show work on this PC by itself", "Claude Code sessions, background renders, and project folders that keep changing. Reads only, and needs no GitHub.", S.WatchPc, v => { S.WatchPc = v; w.ApplySettings(); }), 0, 12);
+        Head("Claude usage"); Add(use, 0, 8);
+        Add(Words("Shows how much of your 5-hour and weekly limits is used, at the top of the window. Claude Code saves the numbers to your project folder after each reply. It costs no usage, and the app never signs in to Claude.", 13.5, Theme.Muted), 0, 10);
+        Add(Press("Copy setup text", () => { try { System.Windows.Clipboard.SetText(Usage.SetupText(S.WorkFolder)); useNews = "Copied. Paste it into Claude Code once."; } catch (System.Runtime.InteropServices.ExternalException) { useNews = "Windows couldn't copy it. Try again."; } Refresh(); }));
         Head("CPU temperature"); Add(heat, 0, 8);
         Add(Words("Turning it on adds a small background reader and the PawnIO driver, which comes from its maker. Windows asks for administrator approval once. Turning it off removes both.", 13.5, Theme.Muted), 0, 6);
         Add(Words("Leave it off if you play online games. Some anti-cheat blocks this driver: FACEIT won't start while it's installed. Others could treat it the same way.", 13.5, Theme.Need), 0, 10);
@@ -200,7 +203,7 @@ public sealed class SettingsPage : Page
         Add(Tick("Check once a day", "Nothing installs until you click Update now.", S.CheckUpdates, v => { S.CheckUpdates = v; w.ApplySettings(); }), 0, 12);
         Head("Jobs"); hidden = Press("", () => { Tracker.Engine.ShowHidden(); Tracker.Look(); }); examples = Press("", () => { Tracker.ShowExamples(!Tracker.Examples); Win.ClosePage(); }); Add(Side(hidden, examples)); Refresh();
     }
-    string? heatNews; bool heatBusy;
+    string? useNews; string? heatNews; bool heatBusy;
     async void Heat(string what)
     {
         heatBusy = true; heatNews = null; Refresh(); heatNews = await CpuReader.Ask(what); heatBusy = false; Refresh();
@@ -215,6 +218,8 @@ public sealed class SettingsPage : Page
             Core.Link.Ok => ($"Connected to {where}." + (l.KeyEnds is { } e ? $" The key works until {Say.Local(e):MMMM d, yyyy}." : ""), Theme.Done),
             Core.Link.NoJobs => ($"Your key works, but {l.Message}.", Theme.Need), Core.Link.WrongKey or Core.Link.NoAccess => (l.Message + ".", Theme.Stuck), _ => (l.Message + ". Your key is still saved.", Theme.Muted),
         };
+        var at = DateTimeOffset.UtcNow; string Limit(UsageWindow? x) { if (x == null) return "no number yet"; var (p, a) = Usage.Say(x, at); return (p + " " + a).Trim(); }
+        use.Text = useNews ?? (Tracker.Usage is { } u ? $"5-hour: {Limit(u.FiveHour)}. Weekly: {Limit(u.Weekly)}. {(u.Age(at) is { Length: > 0 } old ? char.ToUpper(old[0]) + old[1..] + "." : "")}".Trim() : "Not set up.");
         var on = CpuReader.Installed; heatOn.Visibility = on || heatBusy ? Visibility.Collapsed : Visibility.Visible; heatOff.Visibility = on && !heatBusy ? Visibility.Visible : Visibility.Collapsed;
         heat.Text = heatBusy ? "Working. Windows may ask for approval." : heatNews ?? (!on ? "Off." : CpuShare.Read() is not { } now ? "On, waiting for the first reading." : double.IsNaN(now) ? "On, but this processor doesn't give a temperature." : $"On. {Math.Round(now)} °C now.");
         remove.Visibility = Tracker.HasKey ? Visibility.Visible : Visibility.Collapsed; save.Content = Tracker.HasKey ? "Replace key" : "Save key";

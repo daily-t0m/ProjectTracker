@@ -149,13 +149,15 @@ public sealed class Tracker : IDisposable
         {
             if (folder != Real.Settings.WorkFolder) { folder = Real.Settings.WorkFolder; place = Path.Combine(folder, "jobs"); watcher = new LocalWatcher(folder); bell?.Dispose(); bell = null; Work = WorkReader.Scan(folder, stop.Token); }
             Listen();
-            if (!Real.Settings.WatchPc) { Real.SetPc([], [], [], []); Look(); return; }
+            if (!Real.Settings.WatchPc) { Real.SetPc([], [], [], []); Usage = Core.Usage.Read(Real.Settings.WorkFolder); Look(); return; }
             var now = DateTimeOffset.UtcNow; var (programs, open) = PcStats.Look();
-            var ended = watcher.Update(programs, sessions.Scan(now), Work, open, now); Real.SetPc(watcher.Jobs, watcher.Renders, ended, WorkReader.JobFiles(Real.Settings.WorkFolder)); PcChecked = DateTimeOffset.UtcNow; Look();
+            var ended = watcher.Update(programs, sessions.Scan(now), Work, open, now); Real.SetPc(watcher.Jobs, watcher.Renders, ended, WorkReader.JobFiles(Real.Settings.WorkFolder)); PcChecked = DateTimeOffset.UtcNow; Usage = Core.Usage.Read(Real.Settings.WorkFolder); Look();
         }, wake);
     }
     async Task StatsLoop() { var stats = new PcStats(); await Loop(() => TimeSpan.FromSeconds(Watched ? 3 : 30), () => { if (Watched) { Pc = stats.Read(); ui.BeginInvoke(() => Changed?.Invoke()); } }); }
 
+    /// <summary>Claude's own usage limits, when Claude Code has been set up to save them.</summary>
+    public Usage? Usage { get; internal set; }
     internal void PretendUpdate(UpdateInfo? u, string text) { Update = u; UpdateText = text; Changed?.Invoke(); }
     internal void Pretend(LinkState link, PcState pc, WorkScan work) { Link = link; Pc = pc; Work = work; Look(); }
     public void Dispose() { stop.Cancel(); clock?.Stop(); github.Dispose(); updater.Dispose(); }
