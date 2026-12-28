@@ -1,3 +1,3 @@
-Fixed: the Claude usage line could push the Settings button off the edge of the window.
+A job without news no longer says Unknown. It keeps the last time estimate it had and shows when that was made.
 
-New since 1.7.0, in Settings: Phone widget. It can send your running jobs to a private page of your own, so a widget on your phone stays up to date by itself. It is off unless you turn it on.
+New: On hold. When a chat has two jobs and is reporting on the other one, the job that is waiting says On hold instead of No update.

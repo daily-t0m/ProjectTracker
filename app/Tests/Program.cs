@@ -28,7 +28,9 @@ Check("running time includes the wait", r.Running == "2 h 10 min", r.Running);
 r = One(File("Sales Report", "Export", "stuck", seven, [12, 38], 57, wait: 23, left: (20, 45)));
 Check("stuck", r.Status == JobStatus.Stuck && r.Finish == "After it is fixed");
 r = One(File("iPad", "Queue", "working", seven, [12], 80, quiet: 72, left: (20, 45)));
-Check("quiet after 45 minutes", r.Status == JobStatus.Quiet && r.Word == "No update" && r.Left == "Unknown", r.Status);
+Check("quiet after 45 minutes", r.Status == JobStatus.Quiet && r.Word == "No update", r.Status);
+Check("a quiet job keeps its last guess, with its time", r.Left.Any(char.IsDigit) && r.LeftHint.StartsWith("guess from "), r.Left + ", " + r.LeftHint);
+var noGuess = One(File("iPad", "Queue", "working", seven, [], 80, quiet: 72)); Check("a quiet job that never had one says so", noGuess.Left == "No estimate" && noGuess.LeftHint.StartsWith("last heard "), noGuess.Left);
 Check("says may have stopped, never failed", r.Line == "Quiet for 1 h 12 min, may have stopped" && !r.Note.Contains("fail"), r.Line);
 Check("44 quiet minutes still counts as working", One(File("iPad", "Queue", "working", seven, [12], 80, quiet: 44)).Status == JobStatus.Working);
 Check("the limit can be changed for one job", One(File("iPad", "Queue", "working", seven, [12], 80, quiet: 72), e => { for (var i = 0; i < 3; i++) e.ChangeQuiet("gh:a", 15); }).Status == JobStatus.Working);
@@ -75,6 +77,17 @@ var ranges = true; for (double lo = .5; lo < 9000; lo *= 1.07) for (var k = 1.05
 Check("a range is never backwards or empty", ranges);
 Check("never says it finished in the past", Say.Around(Now.AddMinutes(1), .5) == "Any minute now" && Say.Around(Now, 10) == "Around 1:55 AM", Say.Around(Now.AddMinutes(1), .5) + Say.Around(Now, 10));
 Check("the day is named when it isn't today", Say.Around(Now, 60 * 30).Contains("Sat"), Say.Around(Now, 60 * 30));
+
+Part("Two jobs in one chat");
+string OneChat(string text) => System.Text.RegularExpressions.Regex.Replace(text, "\"chat\":\"[^\"]*\"", "\"chat\":\"Report chat\"");
+var turns = With(("a.json", OneChat(File("Sales Report", "Charts", "working", seven, [], 200, quiet: 180))), ("b.json", OneChat(File("Sales Report", "Quick fixes", "working", seven, [30, 30], 90, quiet: 5, left: (60, 150)))));
+var both = turns.Read(Now); var held = both.Jobs.Single(j => j.Name == "Charts");
+Check("the one waiting its turn is on hold", held.Status == JobStatus.Held && held.Word == "On hold" && held.Line == "Waiting while the chat works on Quick fixes" && held.Finish == "After Quick fixes", $"{held.Word}, {held.Line}, {held.Finish}");
+Check("the one being worked on is not", both.Jobs.First().Name == "Quick fixes" && both.Jobs.First().Status == JobStatus.Working, both.Jobs.First().Word);
+Check("being on hold is no news", turns.News(both, Now).Count == 0 && turns.News(turns.Read(Now.AddMinutes(10)), Now.AddMinutes(10)).Count == 0);
+Check("the phone page hears it too", Phone.Text(both, Now).Contains("\"state\":\"hold\""));
+both = turns.Read(Now.AddMinutes(60)); Check("when both go silent, only the newest says No update", both.Jobs.Count(j => j.Status == JobStatus.Quiet) == 1 && both.Jobs.Single(j => j.Status == JobStatus.Quiet).Name == "Quick fixes" && both.Jobs.Single(j => j.Status == JobStatus.Quiet).Left.Contains(" to "), string.Join(", ", both.Jobs.Select(j => j.Name + " " + j.Word + " " + j.Left)));
+turns = With(("a.json", File("Sales Report", "Charts", "working", seven, [], 200, quiet: 180)), ("b.json", File("Sales Report", "Quick fixes", "working", seven, [30, 30], 90, quiet: 5))); Check("two chats on one project don't hold each other", turns.Read(Now).Jobs.Single(j => j.Name == "Charts").Status == JobStatus.Quiet);
 
 Part("A question the chat has moved on from");
 string Same(string job, string state, double here, double wait, string chat = "Main chat") => File("Racing Game", job, state, seven, [30], here, wait: wait).Replace("Racing Game " + job, chat);

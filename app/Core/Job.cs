@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace ProjectTracker.Core;
 
-public enum JobStatus { NeedsYou, Stuck, Quiet, Working, Done, Stopped }
+public enum JobStatus { NeedsYou, Stuck, Quiet, Working, Held, Done, Stopped }
 public enum JobSource { GitHub, ByHand, Frames, Pc }
 
 public sealed record JobStep(string Name, DateTimeOffset? Finished);

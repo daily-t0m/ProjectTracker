@@ -219,7 +219,9 @@ public sealed class Engine
                     var row = Past(j, rec, end, here != null, now, next?.Name); all.Add(row);
                     if (rec.Hidden || rec.Archived >= end || earlier.Contains(j.Key) || j.State == "stopped" || next != null || (now - end).TotalMinutes > DoneStaysMinutes) { history.Add(row); continue; }
                 }
-                rows.Add(Row(j, rec, est, ended, now));
+                // Without news the last guess is still worth showing, as it stood when the chat last reported.
+                var then = ended == null ? Estimator.For(j, past, j.Source == JobSource.ByHand ? 1 : bias, j.Updated) : null;
+                rows.Add(Row(j, rec, est, ended, now, then, ended == null ? Ahead(j, jobs) : null));
             }
             foreach (var w in Local.Frames)
             {
@@ -302,6 +304,9 @@ public sealed class Engine
     /// <summary>A job still waiting for an answer when its own chat has since started a newer one: the wait is over. If the old job reports again, it comes back.</summary>
     static Job? MovedOn(Job j, List<Job> jobs) => j.State is not ("needs_me" or "stuck") || j.Chat.Length == 0 || !Reported(j) ? null
         : jobs.Where(o => o.Key != j.Key && Reported(o) && o.Started > j.Updated && o.Project.Equals(j.Project, StringComparison.OrdinalIgnoreCase) && o.Chat.Equals(j.Chat, StringComparison.OrdinalIgnoreCase)).MinBy(o => o.Started);
+    /// <summary>The job this chat has reported on since. A chat does one job at a time, so an older one that is silent is waiting its turn.</summary>
+    static Job? Ahead(Job j, List<Job> jobs) => j.State != "working" || j.Chat.Length == 0 || !Reported(j) ? null
+        : jobs.Where(o => o.Key != j.Key && !o.Ended && Reported(o) && o.Updated > j.Updated && o.Project.Equals(j.Project, StringComparison.OrdinalIgnoreCase) && o.Chat.Equals(j.Chat, StringComparison.OrdinalIgnoreCase)).MaxBy(o => o.Updated);
     static bool Reported(Job j) => j.Key.StartsWith("gh:") || j.Key.StartsWith("file:");
 
     static PastRow Past(Job j, JobRecord rec, DateTimeOffset end, bool here, DateTimeOffset now, string? next)
@@ -311,14 +316,15 @@ public sealed class Engine
             next != null ? $"Moved on to {next}" : stopped ? j.Steps.Count > 0 ? $"Stopped at step {j.CurrentStep} of {j.Steps.Count}" : "Stopped" : here ? "Marked finished by you" : Compare(rec, real), end);
     }
 
-    JobRow Row(Job j, JobRecord rec, Estimate? est, DateTimeOffset? ended, DateTimeOffset now)
+    JobRow Row(Job j, JobRecord rec, Estimate? est, DateTimeOffset? ended, DateTimeOffset now, Estimate? then, Job? ahead)
     {
         var quiet = rec.QuietMinutes ?? Settings.QuietMinutes;
         var status = ended != null ? JobStatus.Done : j.State switch
         {
             "needs_me" => JobStatus.NeedsYou, "stuck" => JobStatus.Stuck,
-            _ => j.Source != JobSource.ByHand && (now - j.Updated).TotalMinutes >= quiet ? JobStatus.Quiet : JobStatus.Working,
+            _ => j.Source != JobSource.ByHand && (now - j.Updated).TotalMinutes >= quiet ? ahead != null ? JobStatus.Held : JobStatus.Quiet : JobStatus.Working,
         };
+        if (status is JobStatus.Quiet or JobStatus.Held) est = then;
         var used = j.ActiveMinutes(j.Started, ended ?? now);
         var n = j.Steps.Count; var took = Estimator.StepMinutes(j);
         var here = j.ActiveMinutes(Estimator.CurrentStepStart(j), now);
@@ -343,7 +349,7 @@ public sealed class Engine
 
         var stepText = ended != null ? n > 0 && j.State == "done" ? $"All {n} steps finished" : "Finished"
             : n > 0 ? $"Step {j.CurrentStep} of {n}: {j.Steps[j.CurrentStep - 1].Name}" : j.Source == JobSource.ByHand ? "Added by you" : j.Doing.Length > 0 ? j.Doing : "No step list";
-        var late = ended == null && status != JobStatus.Quiet && rec.FirstHigh is { } fh && used > fh + 1 ? $"{Say.Span(used - fh)} past its first estimate" : "";
+        var late = ended == null && status is not (JobStatus.Quiet or JobStatus.Held) && rec.FirstHigh is { } fh && used > fh + 1 ? $"{Say.Span(used - fh)} past its first estimate" : "";
         var range = est == null ? "No estimate" : Say.Range(est.Low, est.High);
         // Scripts and changing folders have no end the app could know, so they show how long they have been going.
         var open = est == null && n == 0 && (j.Key.StartsWith("pc:") || j.Key.StartsWith("cw:")); var going = $"or {Say.Span((now - j.Started).TotalMinutes)}, no set end";
@@ -352,7 +358,8 @@ public sealed class Engine
             JobStatus.Done => ("Finished", Say.Lower(Say.Ended(ended!.Value, now)), Say.Ended(ended.Value, now)),
             JobStatus.NeedsYou => (range, est == null ? "waiting for you" : "left once you answer", "After you answer"),
             JobStatus.Stuck => (range, est == null ? "waiting for a fix" : "left once it is fixed", "After it is fixed"),
-            JobStatus.Quiet => ("Unknown", "last heard " + Say.When(j.Updated, now), "Last heard " + Say.When(j.Updated, now)),
+            JobStatus.Quiet => (range, (est == null ? "last heard " : "guess from ") + Say.When(j.Updated, now), "Last heard " + Say.When(j.Updated, now)),
+            JobStatus.Held => (range, "once it starts again", $"After {ahead!.Name}"),
             _ => open ? (j.Kind == "folder" ? "Active" : "Running", "f" + going, "F" + going) : est == null ? (range, "not enough to estimate yet", "Not enough to estimate yet") : (range, Say.Lower(Say.Around(now, est.Mid)), Say.Around(now, est.Mid)),
         };
         var silent = $"Quiet for {Say.Span((now - j.Updated).TotalMinutes)}, may have stopped";
@@ -362,10 +369,10 @@ public sealed class Engine
             EndedAt = ended, Source = j.Source, Status = status, Word = Word(status), Project = j.Project, Name = j.Name,
             Chat = j.Source == JobSource.ByHand ? "Added by you on this PC" : j.Chat, Step = stepText, Count = ended != null ? $"{n}/{n}" : n > 0 ? $"{j.CurrentStep}/{n}" : "",
             Note = status == JobStatus.Quiet ? silent + (j.Note.Length > 0 ? $". Last note: {j.Note}" : "") : j.Note,
-            Line = status switch { JobStatus.Quiet => silent, JobStatus.NeedsYou or JobStatus.Stuck => j.Note, JobStatus.Done => rec.FirstLow != null ? "First estimate was " + Say.Lower(First(rec)) : j.Note, _ => late.Length > 0 ? late : j.Note },
+            Line = status switch { JobStatus.Quiet => silent, JobStatus.Held => $"Waiting while the chat works on {ahead!.Name}", JobStatus.NeedsYou or JobStatus.Stuck => j.Note, JobStatus.Done => rec.FirstLow != null ? "First estimate was " + Say.Lower(First(rec)) : j.Note, _ => late.Length > 0 ? late : j.Note },
             Left = left, LeftHint = hint, Finish = finish, Running = Say.Span(((ended ?? now) - j.Started).TotalMinutes), Late = late,
             FirstEstimate = rec.FirstLow == null ? "" : First(rec), LastUpdate = j.Source == JobSource.ByHand ? "" : Say.When(j.Updated, now),
-            Used = status == JobStatus.Quiet ? null : ended != null ? 1 : whole, MidMinutes = status == JobStatus.Working ? est?.Mid : null, LowMinutes = status == JobStatus.Working ? est?.Low : null, HighMinutes = status == JobStatus.Working ? est?.High : null,
+            Used = status is JobStatus.Quiet or JobStatus.Held ? null : ended != null ? 1 : whole, MidMinutes = status == JobStatus.Working ? est?.Mid : null, LowMinutes = status == JobStatus.Working ? est?.Low : null, HighMinutes = status == JobStatus.Working ? est?.High : null,
             Progress = ended != null ? 1 : n > 0 ? (j.CurrentStep - 1 + part) / n : whole ?? 0, QuietMinutes = quiet,
             Link = BranchLink(j), Folder = j.Folder, Segments = segments, Steps = steps,
         };
@@ -394,7 +401,7 @@ public sealed class Engine
     }
 
     public static string Word(JobStatus s) => s switch
-    { JobStatus.NeedsYou => "Needs you", JobStatus.Stuck => "Stuck", JobStatus.Quiet => "No update", JobStatus.Working => "Working", JobStatus.Done => "Done", _ => "Stopped" };
+    { JobStatus.NeedsYou => "Needs you", JobStatus.Stuck => "Stuck", JobStatus.Quiet => "No update", JobStatus.Working => "Working", JobStatus.Held => "On hold", JobStatus.Done => "Done", _ => "Stopped" };
 
     /// <summary>A link to the branch, always on github.com whatever the job file says.</summary>
     public static string? BranchLink(Job j)
@@ -415,7 +422,7 @@ public sealed class Engine
             var changed = !Records.Started;
             foreach (var r in snap.Jobs)
             {
-                if (r.Status == JobStatus.Working) continue;
+                if (r.Status is JobStatus.Working or JobStatus.Held) continue;
                 var rec = Rec(r.Key);
                 if (rec.Told == r.Event) continue;
                 rec.Told = r.Event; changed = true;

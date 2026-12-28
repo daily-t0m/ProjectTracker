@@ -29,7 +29,7 @@ public sealed class Phone : IDisposable
     /// <summary>What the widget reads. It can't be turned back into the secret.</summary>
     public static string Link(string address, string secret) => $"{address}/j/{Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(secret)))}";
 
-    static string State(JobStatus s) => s switch { JobStatus.NeedsYou => "needs_me", JobStatus.Stuck => "stuck", JobStatus.Quiet => "quiet", _ => "working" };
+    static string State(JobStatus s) => s switch { JobStatus.NeedsYou => "needs_me", JobStatus.Stuck => "stuck", JobStatus.Quiet => "quiet", JobStatus.Held => "hold", _ => "working" };
     static IEnumerable<object> Jobs(Snapshot now, bool times) => now.Jobs.Where(j => j.Status != JobStatus.Done).Take(8).Select(j =>
     {
         var at = j.Steps.FirstOrDefault(s => s.Mark == StepMark.Current); string Cut(string s) => s.Length > 80 ? s[..80] : s;

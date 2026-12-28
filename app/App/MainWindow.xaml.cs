@@ -164,9 +164,9 @@ public partial class MainWindow : Window
     void DrawCounts(Snapshot snap)
     {
         Counts.Children.Clear();
-        foreach (var s in new[] { JobStatus.NeedsYou, JobStatus.Stuck, JobStatus.Quiet, JobStatus.Working, JobStatus.Done })
+        foreach (var s in new[] { JobStatus.NeedsYou, JobStatus.Stuck, JobStatus.Quiet, JobStatus.Working, JobStatus.Held, JobStatus.Done })
         {
-            var n = snap.Count(s); if (n == 0 && fit == Fit.Mid) continue;
+            var n = snap.Count(s); if (n == 0 && (fit == Fit.Mid || s == JobStatus.Held)) continue;
             var t = new TextBlock { FontSize = 15.5 }; t.Inlines.Add(new Run(n.ToString()) { FontSize = 21, FontWeight = FontWeights.Medium, Foreground = n == 0 ? Theme.Muted : Theme.For(s) }); t.Inlines.Add(new Run("  " + Engine.Word(s)) { Foreground = n == 0 ? Theme.Muted : Theme.Text });
             var b = new Button { Style = (Style)FindResource("Bare"), Content = t, IsEnabled = n > 0, BorderBrush = only == s ? Theme.For(s) : Theme.Clear, ToolTip = n == 0 ? null : only == s ? "Show all jobs" : "Show only these", Tag = s };
             b.Click += (_, _) => { only = only == s ? null : s; page = null; Render(); }; Counts.Children.Add(b);
